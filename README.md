@@ -2,13 +2,13 @@
 
 Statik siteler için Türkçe ekleri bilen arama. Site derlendikten sonra HTML sayfalarını dizinler, arama tarayıcıda çalışır, sunucu gerekmez. "Kitaplarımızdan" yazan kişi içinde yalnızca "kitabı" geçen sayfayı da bulur.
 
-**[Dene](https://osmantugraseker35-lab.github.io/arabul/)**: 32 projemin açıklamasında arama yapar ve yazdığın sözcüğü köküyle eklerine ayırıp gösterir. Kendi Word, EPUB, metin ya da HTML dosyalarını açıp içlerinde de arayabilirsin, dosyalar tarayıcıdan çıkmaz.
+**[Dene](https://osmantugraseker35-lab.github.io/static-search/)**: 32 projemin açıklamasında arama yapar ve yazdığın sözcüğü köküyle eklerine ayırıp gösterir. Kendi Word, EPUB, metin ya da HTML dosyalarını açıp içlerinde de arayabilirsin, dosyalar tarayıcıdan çıkmaz.
 
 ![Arama kutusuna kanatlarımızdakilerden yazılmış, sözcük kanat-lar-ımız-daki-ler-den diye bölünmüş, altında kanat geçen sayfalar](docs/arama.jpg)
 
 ## İndir
 
-Windows için [arabul.exe](https://github.com/osmantugraseker35-lab/arabul/releases/latest/download/arabul.exe): indirip çift tıkla, kurulum istemez. Deneme sayfasının aynısıdır.
+Windows için [static-search.exe](https://github.com/osmantugraseker35-lab/static-search/releases/latest/download/static-search.exe): indirip çift tıkla, kurulum istemez. Deneme sayfasının aynısıdır.
 
 Exe imzasız olduğu için Windows ilk açılışta uyarır: "Ek bilgi", sonra "Yine de çalıştır". WebView2 ister, Windows 11'de hazır gelir. Her açılışta bir kez yeni sürüm için GitHub'a bakar.
 
@@ -102,7 +102,7 @@ Full-text search for static sites that understands Turkish morphology. A build-t
 
 ### Download
 
-[arabul.exe](https://github.com/osmantugraseker35-lab/arabul/releases/latest/download/arabul.exe) for Windows runs the same page as the browser demo, no installation. It is unsigned, so Windows warns on first launch: "More info", then "Run anyway". It needs WebView2, which Windows 11 includes, and checks GitHub for an update once at each launch.
+[static-search.exe](https://github.com/osmantugraseker35-lab/static-search/releases/latest/download/static-search.exe) for Windows runs the same page as the browser demo, no installation. It is unsigned, so Windows warns on first launch: "More info", then "Run anyway". It needs WebView2, which Windows 11 includes, and checks GitHub for an update once at each launch.
 
 ## Lisans
 
