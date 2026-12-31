@@ -26,7 +26,7 @@
       <header>
         <h1>arabul</h1>
         <p>Statik siteler için arama. Sözcüğü köküne ayırır, sunucu istemez, her aramada yalnızca gereken parçayı indirir.<span id="nerede"> Burada {{SAYFA}} projemin açıklaması aranıyor, istersen kendi dosyalarını aç.</span></p>
-        <a href="https://github.com/osmantugraseker35-lab/arabul">Kaynak kodu ve kurulum</a>
+        <a href="https://github.com/osmantugraseker35-lab/static-search">Kaynak kodu ve kurulum</a>
         <button type="button" class="tema" data-anahtar="arabul-tema" data-koyu="Koyu tema" data-acik="Açık tema" hidden></button>
       </header>
       <arabul-kutusu sayfada etiket="Bir sözcük yaz, istediğin ekle">
@@ -76,6 +76,7 @@
     
     const labels = {
   "arabul: Türkçe ekleri bilen site içi arama": "Static Search",
+  "Bir sözcük yaz, istediğin ekle": "Enter a Turkish word with any suffix",
   "arabul": "Static Search",
   "Statik siteler için arama. Sözcüğü köküne ayırır, sunucu istemez, her aramada yalnızca gereken parçayı indirir.": "Search static sites without a server. Each query downloads only the index fragments it needs and matches Turkish word stems.",
 
@@ -107,7 +108,7 @@
         const node = walker.currentNode;
         if (!node.parentElement.closest('script,style,pre,code,textarea,[contenteditable]')) node.data = translate(node.data);
       }
-      for (const attr of ['aria-label','title','placeholder','data-koyu','data-acik']) {
+      for (const attr of ['aria-label','title','placeholder','data-koyu','data-acik','etiket']) {
         for (const el of document.querySelectorAll('[' + attr + ']')) el.setAttribute(attr, translate(el.getAttribute(attr)));
       }
     }

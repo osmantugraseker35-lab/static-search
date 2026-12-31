@@ -1,3 +1,4 @@
+const uiEnglish = typeof document !== 'undefined' && document.documentElement.lang === 'en';
 import { type Hit, type Results, Searcher } from '../search/searcher.ts';
 import { split } from '../lang/suffixes.ts';
 import { STYLE } from './style.ts';
@@ -29,7 +30,7 @@ export class SearchBox extends HTMLElement {
   private readonly input = make('input', { type: 'search', autocomplete: 'off', spellcheck: false, enterKeyHint: 'search', id: 'sorgu' });
   private readonly status = make('p', { className: 'durum' });
   private readonly list = make('ol');
-  private readonly more = make('button', { type: 'button', className: 'fazlasi', textContent: 'Kalanları göster', hidden: true });
+  private readonly more = make('button', { type: 'button', className: 'fazlasi', textContent: (uiEnglish ? "Show more results" : 'Kalanları göster'), hidden: true });
   private dialog: HTMLDialogElement | null = null;
   private shown = PAGE;
   private latest = 0;
@@ -51,7 +52,7 @@ export class SearchBox extends HTMLElement {
     });
 
     this.status.setAttribute('role', 'status');
-    const label = make('label', { htmlFor: 'sorgu', textContent: this.getAttribute('etiket') ?? 'Sitede ara' });
+    const label = make('label', { htmlFor: 'sorgu', textContent: this.getAttribute('etiket') ?? (uiEnglish ? "Search this site" : 'Sitede ara') });
     const body = make('div', { className: 'govde' }, label, this.input, this.status, make('slot'), this.list, this.more);
     this.input.setAttribute('part', 'kutu');
     const shadow = this.attachShadow({ mode: 'open' });
@@ -93,7 +94,7 @@ export class SearchBox extends HTMLElement {
   }
 
   private addDialog(shadow: ShadowRoot, body: HTMLElement, label: string): void {
-    const close = make('button', { type: 'button', className: 'kapat', textContent: 'Kapat' });
+    const close = make('button', { type: 'button', className: 'kapat', textContent: (uiEnglish ? "Close" : 'Kapat') });
     const dialog = make('dialog', { ariaLabel: label }, close, body);
     this.dialog = dialog;
     const opener = make('button', { type: 'button', className: 'ac', textContent: label });
@@ -145,16 +146,16 @@ export class SearchBox extends HTMLElement {
       history.replaceState(history.state, '', address);
     }
     const slow = setTimeout(() => {
-      if (mine === this.latest) this.status.textContent = 'Aranıyor';
+      if (mine === this.latest) this.status.textContent = (uiEnglish ? "Searching…" : 'Aranıyor');
     }, 250);
     try {
       const results = await this.searcher.search(query, this.shown);
       if (mine === this.latest) this.show(query, results);
     } catch {
       if (mine !== this.latest) return;
-      const again = make('button', { type: 'button', textContent: 'Yeniden dene' });
+      const again = make('button', { type: 'button', textContent: (uiEnglish ? "Try again" : 'Yeniden dene') });
       again.addEventListener('click', () => void this.run());
-      this.status.replaceChildren('Arama dizini indirilemedi. ', again);
+      this.status.replaceChildren((uiEnglish ? "Could not download the search index. " : 'Arama dizini indirilemedi. '), again);
       this.list.replaceChildren();
       this.more.hidden = true;
     } finally {
@@ -165,9 +166,9 @@ export class SearchBox extends HTMLElement {
   private show(query: string, results: Results): void {
     const { total, hits, corrected } = results;
     const where = this.place?.where ?? 'sayfada';
-    const parts = corrected.map(({ typed, used }) => `“${typed}” ${this.place ? 'hiç' : 'sitede'} geçmiyor, “${used}” arandı. `);
+    const parts = corrected.map(({ typed, used }) => (uiEnglish ? `No matches for “${typed}”. Showing results for “${used}”. ` : `“${typed}” ${this.place ? 'hiç' : 'sitede'} geçmiyor, “${used}” arandı. `));
     if (query.trim() === '') this.status.textContent = '';
-    else this.status.textContent = parts.join('') + (total === 0 ? `Hiçbir ${where} bulunamadı.` : `${total} ${where} bulundu.`);
+    else this.status.textContent = parts.join('') + (total === 0 ? (uiEnglish ? "No results found." : `Hiçbir ${where} bulunamadı.`) : (uiEnglish ? `${total} ${total === 1 ? "result" : "results"} found.` : `${total} ${where} bulundu.`));
     this.list.replaceChildren(...hits.map((hit) => this.row(hit)));
     this.more.hidden = hits.length >= total;
     this.dispatchEvent(new CustomEvent('arabul-sonuc', { detail: { query, results }, bubbles: true }));

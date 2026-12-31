@@ -1,3 +1,4 @@
+const uiEnglish = typeof document !== 'undefined' && document.documentElement.lang === 'en';
 /** Ziyaretçinin kendi dosyalarında arama. Dosyalar bu tarayıcıdan çıkmaz. */
 import type { Source } from '../src/build/assemble.ts';
 import { placed } from '../src/format.ts';
@@ -88,7 +89,7 @@ export function ownFiles(box: SearchBox, changed: (own: boolean) => void): void 
 
   function render(): void {
     const own = sources.length > 0;
-    find('dosya-sec').textContent = own ? 'Dosya ekle' : 'Dosya seç';
+    find('dosya-sec').textContent = own ? (uiEnglish ? "Add files" : 'Dosya ekle') : (uiEnglish ? "Choose files" : 'Dosya seç');
     leave.hidden = !own;
     list.hidden = !own;
     list.replaceChildren(...sources.map(({ title }) => Object.assign(document.createElement('li'), { textContent: title })));
@@ -98,16 +99,16 @@ export function ownFiles(box: SearchBox, changed: (own: boolean) => void): void 
   function index(kept: Source[], files: File[]): void {
     worker?.terminate();
     worker = new Worker(new URL('isci.js', import.meta.url), { type: 'module' });
-    status.textContent = files.length > 0 ? 'Dosyalar okunuyor' : 'Dosyaların açılıyor';
-    worker.onerror = () => (status.textContent = 'Dosyalar okunamadı. Daha azıyla yeniden dene.');
+    status.textContent = files.length > 0 ? (uiEnglish ? "Reading files…" : 'Dosyalar okunuyor') : (uiEnglish ? "Opening your files…" : 'Dosyaların açılıyor');
+    worker.onerror = () => (status.textContent = (uiEnglish ? "Could not read the files. Try selecting fewer files." : 'Dosyalar okunamadı. Daha azıyla yeniden dene.'));
     worker.onmessage = ({ data }: MessageEvent<Answer>) => {
       worker?.terminate();
       worker = null;
       sources = data.sources;
-      const bad = data.unread.length > 0 ? `Okunamadı: ${data.unread.join(', ')}. ` : '';
-      status.textContent = `${bad}${sources.length > 0 ? `${sources.length} yazının içinde aranıyor.` : ''}`;
+      const bad = data.unread.length > 0 ? (uiEnglish ? `Could not read: ${data.unread.join(", ")}. ` : `Okunamadı: ${data.unread.join(', ')}. `) : '';
+      status.textContent = `${bad}${sources.length > 0 ? (uiEnglish ? `Searching ${sources.length} ${sources.length === 1 ? "document" : "documents"}.` : `${sources.length} yazının içinde aranıyor.`) : ''}`;
       if (sources.length > 0) {
-        box.use({ load: async (name) => data.index.get(name)!, open: show, where: 'yazıda' });
+        box.use({ load: async (name) => data.index.get(name)!, open: show, where: (uiEnglish ? "documents" : 'yazıda') });
         if (files.length > 0) void shelf('readwrite', (store) => store.put(sources, 'son'));
       }
       render();
