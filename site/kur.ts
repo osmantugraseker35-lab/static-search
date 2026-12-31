@@ -49,12 +49,14 @@ for (const repo of repos) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title>
+<script>try { const t = localStorage.getItem('arabul-tema'); if (t === 'koyu' || t === 'acik') document.documentElement.dataset.tema = t; } catch {}</script>
 <link rel="stylesheet" href="../ana.css">
+<script type="module" src="../tema.js"></script>
 <script type="module" src="../arabul/arabul.js"></script>
 </head>
 <body>
 <main class="yazi">
-<nav class="ust"><a href="../">arabul denemesi</a> <a href="https://github.com/${OWNER}/${repo}">GitHub'da aç</a> <arabul-kutusu etiket="Ara"></arabul-kutusu></nav>
+<nav class="ust"><a href="../">arabul denemesi</a> <a href="https://github.com/${OWNER}/${repo}">GitHub'da aç</a> <button type="button" class="tema" data-anahtar="arabul-tema" data-koyu="Koyu tema" data-acik="Açık tema" hidden></button> <arabul-kutusu etiket="Ara"></arabul-kutusu></nav>
 ${body}
 </main>
 </body>
@@ -62,5 +64,5 @@ ${body}
 `);
 }
 writeFileSync(`${output}/index.html`, readFileSync(here('ana.html'), 'utf8').replace('{{SAYFA}}', String(repos.length)));
-await build({ entryPoints: [here('ana.ts'), here('isci.ts'), here('ana.css')], outdir: output, bundle: true, minify: true, format: 'esm', loader: { '.woff2': 'file', '.woff': 'empty' } });
+await build({ entryPoints: [here('ana.ts'), here('isci.ts'), here('tema.ts'), here('ana.css')], outdir: output, bundle: true, minify: true, format: 'esm', loader: { '.woff2': 'file', '.woff': 'empty' } });
 execFileSync(process.execPath, [here('../dist/cli.js'), output, '--haric', 'index.html'], { stdio: 'inherit' });
