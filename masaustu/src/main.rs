@@ -168,12 +168,15 @@ fn open_outside(url: &str) -> bool {
 
 fn asset_path(request: &Request<Vec<u8>>) -> String {
     let mut path = decode(request.uri().path().trim_start_matches('/'));
-    // Pages'te /<depo>/ altında duran derleme, dosyalarını aynı yoldan ister.
-    if let Some(rest) = path.strip_prefix(NAME).and_then(|rest| rest.strip_prefix('/')) {
-        path = rest.to_owned();
-    }
     if path.is_empty() || path.ends_with('/') {
         path.push_str("index.html");
+    }
+    // Pages'te /<depo>/ altında duran derleme, dosyalarını aynı yoldan ister.
+    // Derlemede depo adlı gerçek bir klasör varsa o önceliklidir.
+    if !FILES.iter().any(|(file, _)| *file == path)
+        && let Some(rest) = path.strip_prefix(NAME).and_then(|rest| rest.strip_prefix('/'))
+    {
+        path = rest.to_owned();
     }
     path
 }
