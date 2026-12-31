@@ -1,7 +1,7 @@
-const uiEnglish = typeof document !== 'undefined' && document.documentElement.lang === 'en';
 import { type Hit, type Results, Searcher } from '../search/searcher.ts';
 import { split } from '../lang/suffixes.ts';
 import { STYLE } from './style.ts';
+import { TEXT } from './text.ts';
 
 const PAGE = 8;
 
@@ -30,8 +30,9 @@ export class SearchBox extends HTMLElement {
   private readonly input = make('input', { type: 'search', autocomplete: 'off', spellcheck: false, enterKeyHint: 'search', id: 'sorgu' });
   private readonly status = make('p', { className: 'durum' });
   private readonly list = make('ol');
-  private readonly more = make('button', { type: 'button', className: 'fazlasi', textContent: (uiEnglish ? "Show more results" : 'Kalanları göster'), hidden: true });
+  private readonly more = make('button', { type: 'button', className: 'fazlasi', hidden: true });
   private dialog: HTMLDialogElement | null = null;
+  private text = TEXT.tr;
   private shown = PAGE;
   private latest = 0;
   private started = false;
@@ -41,6 +42,8 @@ export class SearchBox extends HTMLElement {
   connectedCallback(): void {
     if (this.started) return;
     this.started = true;
+    this.text = this.closest('[lang]')?.getAttribute('lang')?.toLowerCase().startsWith('en') ? TEXT.en : TEXT.tr;
+    this.more.textContent = this.text.more;
     const given = this.getAttribute('dizin');
     const folder = given === null ? new URL('.', import.meta.url) : new URL(given.replace(/\/?$/, '/'), document.baseURI);
     // Dizindeki adresler sitenin köküne göredir, dizin klasörü de kökün içinde durur.
@@ -52,7 +55,7 @@ export class SearchBox extends HTMLElement {
     });
 
     this.status.setAttribute('role', 'status');
-    const label = make('label', { htmlFor: 'sorgu', textContent: this.getAttribute('etiket') ?? (uiEnglish ? "Search this site" : 'Sitede ara') });
+    const label = make('label', { htmlFor: 'sorgu', textContent: this.getAttribute('etiket') ?? this.text.label });
     const body = make('div', { className: 'govde' }, label, this.input, this.status, make('slot'), this.list, this.more);
     this.input.setAttribute('part', 'kutu');
     const shadow = this.attachShadow({ mode: 'open' });
@@ -94,7 +97,7 @@ export class SearchBox extends HTMLElement {
   }
 
   private addDialog(shadow: ShadowRoot, body: HTMLElement, label: string): void {
-    const close = make('button', { type: 'button', className: 'kapat', textContent: (uiEnglish ? "Close" : 'Kapat') });
+    const close = make('button', { type: 'button', className: 'kapat', textContent: this.text.close });
     const dialog = make('dialog', { ariaLabel: label }, close, body);
     this.dialog = dialog;
     const opener = make('button', { type: 'button', className: 'ac', textContent: label });
@@ -146,16 +149,16 @@ export class SearchBox extends HTMLElement {
       history.replaceState(history.state, '', address);
     }
     const slow = setTimeout(() => {
-      if (mine === this.latest) this.status.textContent = (uiEnglish ? "Searching…" : 'Aranıyor');
+      if (mine === this.latest) this.status.textContent = this.text.searching;
     }, 250);
     try {
       const results = await this.searcher.search(query, this.shown);
       if (mine === this.latest) this.show(query, results);
     } catch {
       if (mine !== this.latest) return;
-      const again = make('button', { type: 'button', textContent: (uiEnglish ? "Try again" : 'Yeniden dene') });
+      const again = make('button', { type: 'button', textContent: this.text.retry });
       again.addEventListener('click', () => void this.run());
-      this.status.replaceChildren((uiEnglish ? "Could not download the search index. " : 'Arama dizini indirilemedi. '), again);
+      this.status.replaceChildren(this.text.failed, again);
       this.list.replaceChildren();
       this.more.hidden = true;
     } finally {
@@ -165,10 +168,10 @@ export class SearchBox extends HTMLElement {
 
   private show(query: string, results: Results): void {
     const { total, hits, corrected } = results;
-    const where = this.place?.where ?? 'sayfada';
-    const parts = corrected.map(({ typed, used }) => (uiEnglish ? `No matches for “${typed}”. Showing results for “${used}”. ` : `“${typed}” ${this.place ? 'hiç' : 'sitede'} geçmiyor, “${used}” arandı. `));
+    const where = this.place?.where ?? this.text.onPage;
+    const parts = corrected.map(({ typed, used }) => this.text.corrected(typed, used, this.place !== null));
     if (query.trim() === '') this.status.textContent = '';
-    else this.status.textContent = parts.join('') + (total === 0 ? (uiEnglish ? "No results found." : `Hiçbir ${where} bulunamadı.`) : (uiEnglish ? `${total} ${total === 1 ? "result" : "results"} found.` : `${total} ${where} bulundu.`));
+    else this.status.textContent = parts.join('') + (total === 0 ? this.text.none(where) : this.text.found(total, where));
     this.list.replaceChildren(...hits.map((hit) => this.row(hit)));
     this.more.hidden = hits.length >= total;
     this.dispatchEvent(new CustomEvent('arabul-sonuc', { detail: { query, results }, bubbles: true }));

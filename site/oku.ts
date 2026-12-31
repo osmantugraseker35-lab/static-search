@@ -72,7 +72,7 @@ function* wordLines(xml: string): Generator<{ text: string; heading: boolean }> 
   }
 }
 
-async function readEpub(name: string, files: ReturnType<typeof unzip>): Promise<Source[]> {
+async function readEpub(name: string, files: ReturnType<typeof unzip>, chapter: string): Promise<Source[]> {
   const text = async (path: string): Promise<string> => decode(await files.get(path)!());
   const root = /full-path="([^"]+)"/.exec(await text('META-INF/container.xml'))![1]!;
   const book = await text(root);
@@ -85,17 +85,17 @@ async function readEpub(name: string, files: ReturnType<typeof unzip>): Promise<
     if (!path || !files.has(path)) continue;
     const page = extract((await text(path)).replace(/^\s*<\?xml[^>]*>/, ''));
     if (!page?.sections.some((section) => section.text.length > 40)) continue;
-    const heading = page.title && page.title !== title ? page.title : (page.sections.find((section) => section.heading)?.heading ?? `${chapters.length + 1}. bölüm`);
+    const heading = page.title && page.title !== title ? page.title : (page.sections.find((section) => section.heading)?.heading ?? chapter.replace('{n}', String(chapters.length + 1)));
     chapters.push({ ...page, turkish: true, title: `${title}: ${heading}`, url: '' });
   }
   return chapters;
 }
 
 /** Seçilen dosyanın aranacak metni. Kitabın her bölümü ayrı gelir. */
-export async function readFile(file: string, bytes: Uint8Array): Promise<Source[]> {
+export async function readFile(file: string, bytes: Uint8Array, chapter = '{n}. bölüm'): Promise<Source[]> {
   const name = file.replace(/\.\w+$/, '');
   const type = file.slice(name.length + 1).toLowerCase();
-  if (type === 'epub') return readEpub(name, unzip(bytes));
+  if (type === 'epub') return readEpub(name, unzip(bytes), chapter);
   if (type === 'html' || type === 'htm') {
     const page = extract(decode(bytes));
     return page ? [{ ...page, title: page.title || name, url: '' }] : [];

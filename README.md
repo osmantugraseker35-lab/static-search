@@ -1,4 +1,16 @@
-# arabul
+# Static Search
+
+[Türkçe](#türkçe-arabul)
+
+Full-text search for static sites that understands Turkish morphology. A build-time indexer strips inflectional suffixes with a table-driven analyser (vowel harmony, consonant softening, vowel drop) and picks roots using a small lexicon plus evidence from the site's own text. The browser part is an 8 KB (gzipped) web component that downloads only the index chunks a query needs. On 102 inflected queries over the demo site it finds 97% of the relevant pages with 99.8% precision, against 85% and 89% for Pagefind with its Turkish stemming.
+
+## Download
+
+If you use the old `arabul.exe`, it cannot update itself: download `static-search.exe` once by hand. Your saved data stays.
+
+[static-search.exe](https://github.com/osmantugraseker35-lab/static-search/releases/latest/download/static-search.exe) for Windows runs the same page as the browser demo, no installation. It is unsigned, so Windows warns on first launch: "More info", then "Run anyway". It needs WebView2, which Windows 11 includes, and checks GitHub for an update once at each launch.
+
+## Türkçe: arabul
 
 Statik siteler için Türkçe ekleri bilen arama. Site derlendikten sonra HTML sayfalarını dizinler, arama tarayıcıda çalışır, sunucu gerekmez. "Kitaplarımızdan" yazan kişi içinde yalnızca "kitabı" geçen sayfayı da bulur.
 
@@ -7,6 +19,8 @@ Statik siteler için Türkçe ekleri bilen arama. Site derlendikten sonra HTML s
 ![Arama kutusuna kanatlarımızdakilerden yazılmış, sözcük kanat-lar-ımız-daki-ler-den diye bölünmüş, altında kanat geçen sayfalar](docs/arama.jpg)
 
 ## İndir
+
+Eski `arabul.exe` dosyasını kullanıyorsan kendini güncelleyemez: `static-search.exe` dosyasını bir kez elle indir. Kayıtların durur.
 
 Windows için [static-search.exe](https://github.com/osmantugraseker35-lab/static-search/releases/latest/download/static-search.exe): indirip çift tıkla, kurulum istemez. Deneme sayfasının aynısıdır.
 
@@ -17,7 +31,7 @@ Exe imzasız olduğu için Windows ilk açılışta uyarır: "Ek bilgi", sonra "
 Node 22 ya da sonrası gerekir. Siteyi derledikten sonra çıktı klasörünü ver:
 
 ```
-npx github:osmantugraseker35-lab/arabul _site
+npx github:osmantugraseker35-lab/static-search _site
 ```
 
 Dizin `_site/arabul/` içine yazılır. Sayfalara şunu ekle:
@@ -95,14 +109,6 @@ npm run site
 ```
 
 Son komut deneme sitesini `_site` içine kurar.
-
-## In English
-
-Full-text search for static sites that understands Turkish morphology. A build-time indexer strips inflectional suffixes with a table-driven analyser (vowel harmony, consonant softening, vowel drop) and picks roots using a small lexicon plus evidence from the site's own text. The browser part is an 8 KB (gzipped) web component that downloads only the index chunks a query needs. On 102 inflected queries over the demo site it finds 97% of the relevant pages with 99.8% precision, against 85% and 89% for Pagefind with its Turkish stemming.
-
-### Download
-
-[static-search.exe](https://github.com/osmantugraseker35-lab/static-search/releases/latest/download/static-search.exe) for Windows runs the same page as the browser demo, no installation. It is unsigned, so Windows warns on first launch: "More info", then "Run anyway". It needs WebView2, which Windows 11 includes, and checks GitHub for an update once at each launch.
 
 ## Lisans
 

@@ -6,6 +6,8 @@ export interface Order {
   /** Önceden okunmuş olanlar. */
   sources: Source[];
   files: File[];
+  /** Kitabın adsız bölümünün başlığı, `{n}` sıra numarası. */
+  chapter: string;
 }
 
 export interface Answer {
@@ -15,11 +17,11 @@ export interface Answer {
   unread: string[];
 }
 
-self.onmessage = async ({ data: { sources, files } }: MessageEvent<Order>) => {
+self.onmessage = async ({ data: { sources, files, chapter } }: MessageEvent<Order>) => {
   const unread: string[] = [];
   for (const file of files) {
     try {
-      const read = (await readFile(file.name, new Uint8Array(await file.arrayBuffer()))).filter(({ sections }) => sections.length > 0);
+      const read = (await readFile(file.name, new Uint8Array(await file.arrayBuffer()), chapter)).filter(({ sections }) => sections.length > 0);
       if (read.length === 0) unread.push(file.name);
       sources.push(...read);
     } catch (error) {

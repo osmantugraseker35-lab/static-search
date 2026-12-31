@@ -1,0 +1,78 @@
+/** Deneme sayfasının yazıları, iki dilde. */
+import { lang, translate } from './dil.ts';
+
+export { lang };
+
+const en = {
+  name: 'Static Search',
+  title: 'Static Search: site search that knows Turkish suffixes',
+  description: 'Serverless search for static sites that understands Turkish suffixes: a query with endings still finds the root word.',
+  lead: 'Search for static sites. It reduces words to their roots, needs no server and downloads only what each search needs.',
+  whereA: 'The demo searches Turkish descriptions of my projects. Count:',
+  whereB: 'You can also open your own files.',
+  source: 'Source code and setup',
+  dark: 'Dark theme',
+  light: 'Light theme',
+  boxLabel: 'Type a Turkish word, with any suffix',
+  try1: 'finds “kanat” (wing) through five suffixes',
+  try2: 'typed without Turkish letters',
+  try3: 'matches other forms of the verb “to work”',
+  try4: 'typos are corrected',
+  try5: 'exact phrase, without “kanat”',
+  ownTitle: 'Search your own files',
+  ownText: 'Word (docx), EPUB books, plain text, Markdown or HTML. Choose them or drop them on the page. The files stay on your computer.',
+  chooseFiles: 'Choose files',
+  removeFiles: 'Remove my files',
+  previous: 'Previous',
+  next: 'Next',
+  close: 'Close',
+  noscript: 'Search runs in your browser, so it needs JavaScript.',
+  root: (root: string) => `root: ${root}`,
+  addFiles: 'Add files',
+  reading: 'Reading files',
+  opening: 'Opening your files',
+  readFailed: 'Could not read the files. Try again with fewer.',
+  unread: (files: string) => `Could not read: ${files}. `,
+  searchingIn: (count: number) => `Searching ${count} ${count === 1 ? 'document' : 'documents'}.`,
+  where: 'document',
+  chapter: 'Chapter {n}',
+};
+
+const tr: typeof en = {
+  name: 'arabul',
+  title: 'arabul: Türkçe ekleri bilen site içi arama',
+  description: 'Statik siteler için sunucusuz arama. Kitaplarımızdan yazınca kitap geçen sayfayı bulur.',
+  lead: 'Statik siteler için arama. Sözcüğü köküne ayırır, sunucu istemez, her aramada yalnızca gereken parçayı indirir.',
+  whereA: 'Burada aranan proje açıklaması sayısı:',
+  whereB: 'İstersen kendi dosyalarını aç.',
+  source: 'Kaynak kodu ve kurulum',
+  dark: 'Koyu tema',
+  light: 'Açık tema',
+  boxLabel: 'Bir sözcük yaz, istediğin ekle',
+  try1: 'beş ek alsa da kanadı bulur',
+  try2: 'Türkçe harfler olmadan',
+  try3: '“çalışır”, “çalıştığında”, “çalışıyor” ile eşleşir',
+  try4: 'yazım hatası düzeltilir',
+  try5: 'yan yana geçsin, kanat geçmesin',
+  ownTitle: 'Kendi dosyalarında ara',
+  ownText: 'Word (docx), EPUB kitap, metin, Markdown ya da HTML. Seç ya da sayfaya sürükle. Dosyalar bilgisayarından çıkmaz.',
+  chooseFiles: 'Dosya seç',
+  removeFiles: 'Dosyalarımı kaldır',
+  previous: 'Önceki',
+  next: 'Sonraki',
+  close: 'Kapat',
+  noscript: 'Arama tarayıcıda çalıştığı için JavaScript gerekiyor.',
+  root: (root: string) => `kök: ${root}`,
+  addFiles: 'Dosya ekle',
+  reading: 'Dosyalar okunuyor',
+  opening: 'Dosyaların açılıyor',
+  readFailed: 'Dosyalar okunamadı. Daha azıyla yeniden dene.',
+  unread: (files: string) => `Okunamadı: ${files}. `,
+  searchingIn: (count: number) => `${count} yazının içinde aranıyor.`,
+  where: 'yazıda',
+  chapter: '{n}. bölüm',
+};
+
+export const words = { en, tr };
+export const t = words[lang];
+translate(t);

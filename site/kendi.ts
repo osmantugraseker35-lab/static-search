@@ -1,10 +1,10 @@
-const uiEnglish = typeof document !== 'undefined' && document.documentElement.lang === 'en';
 /** Ziyaretçinin kendi dosyalarında arama. Dosyalar bu tarayıcıdan çıkmaz. */
 import type { Source } from '../src/build/assemble.ts';
 import { placed } from '../src/format.ts';
 import type { Hit } from '../src/search/searcher.ts';
 import type { SearchBox } from '../src/ui/element.ts';
 import type { Answer, Order } from './isci.ts';
+import { t } from './metin.ts';
 import { ACCEPT } from './oku.ts';
 
 const find = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -89,7 +89,7 @@ export function ownFiles(box: SearchBox, changed: (own: boolean) => void): void 
 
   function render(): void {
     const own = sources.length > 0;
-    find('dosya-sec').textContent = own ? (uiEnglish ? "Add files" : 'Dosya ekle') : (uiEnglish ? "Choose files" : 'Dosya seç');
+    find('dosya-sec').textContent = own ? t.addFiles : t.chooseFiles;
     leave.hidden = !own;
     list.hidden = !own;
     list.replaceChildren(...sources.map(({ title }) => Object.assign(document.createElement('li'), { textContent: title })));
@@ -99,21 +99,21 @@ export function ownFiles(box: SearchBox, changed: (own: boolean) => void): void 
   function index(kept: Source[], files: File[]): void {
     worker?.terminate();
     worker = new Worker(new URL('isci.js', import.meta.url), { type: 'module' });
-    status.textContent = files.length > 0 ? (uiEnglish ? "Reading files…" : 'Dosyalar okunuyor') : (uiEnglish ? "Opening your files…" : 'Dosyaların açılıyor');
-    worker.onerror = () => (status.textContent = (uiEnglish ? "Could not read the files. Try selecting fewer files." : 'Dosyalar okunamadı. Daha azıyla yeniden dene.'));
+    status.textContent = files.length > 0 ? t.reading : t.opening;
+    worker.onerror = () => (status.textContent = t.readFailed);
     worker.onmessage = ({ data }: MessageEvent<Answer>) => {
       worker?.terminate();
       worker = null;
       sources = data.sources;
-      const bad = data.unread.length > 0 ? (uiEnglish ? `Could not read: ${data.unread.join(", ")}. ` : `Okunamadı: ${data.unread.join(', ')}. `) : '';
-      status.textContent = `${bad}${sources.length > 0 ? (uiEnglish ? `Searching ${sources.length} ${sources.length === 1 ? "document" : "documents"}.` : `${sources.length} yazının içinde aranıyor.`) : ''}`;
+      const bad = data.unread.length > 0 ? t.unread(data.unread.join(', ')) : '';
+      status.textContent = `${bad}${sources.length > 0 ? t.searchingIn(sources.length) : ''}`;
       if (sources.length > 0) {
-        box.use({ load: async (name) => data.index.get(name)!, open: show, where: (uiEnglish ? "documents" : 'yazıda') });
+        box.use({ load: async (name) => data.index.get(name)!, open: show, where: t.where });
         if (files.length > 0) void shelf('readwrite', (store) => store.put(sources, 'son'));
       }
       render();
     };
-    worker.postMessage({ sources: kept, files } satisfies Order);
+    worker.postMessage({ sources: kept, files, chapter: t.chapter } satisfies Order);
   }
 
   const add = (files: FileList | null | undefined): void => {

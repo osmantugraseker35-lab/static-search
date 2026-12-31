@@ -299,7 +299,8 @@ mark.buradaki {
   color-scheme: dark;
 }
 
-.tema {
+.tema,
+.dil {
   border: 0;
   border-radius: 0;
   background: none;
@@ -312,7 +313,8 @@ mark.buradaki {
   padding: 0;
 }
 
-.tema[hidden] {
+.tema[hidden],
+.dil[hidden] {
   display: none;
 }
 

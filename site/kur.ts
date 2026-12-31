@@ -56,7 +56,8 @@ for (const repo of repos) {
 </head>
 <body>
 <main class="yazi">
-<nav class="ust"><a href="../">arabul denemesi</a> <a href="https://github.com/${OWNER}/${repo}">GitHub'da aç</a> <button type="button" class="tema" data-anahtar="arabul-tema" data-koyu="Koyu tema" data-acik="Açık tema" hidden></button> <arabul-kutusu etiket="Ara"></arabul-kutusu></nav>
+<nav class="ust" lang="en"><a href="../">Static Search demo</a> <a href="https://github.com/${OWNER}/${repo}">Open on GitHub</a> <button type="button" class="tema" data-anahtar="arabul-tema" data-koyu="Dark theme" data-acik="Light theme" hidden></button> <arabul-kutusu etiket="Search"></arabul-kutusu></nav>
+<script>try { var q = new URLSearchParams(location.search).get('lang'); if (q === 'tr' || q === 'en') localStorage.setItem('static-search:language', q); if (localStorage.getItem('static-search:language') === 'tr') { var n = document.querySelector('nav.ust'), a = n.querySelectorAll('a'), b = n.querySelector('.tema'), s = n.querySelector('arabul-kutusu'); n.lang = 'tr'; a[0].textContent = 'arabul denemesi'; a[1].textContent = "GitHub'da aç"; b.dataset.koyu = 'Koyu tema'; b.dataset.acik = 'Açık tema'; s.setAttribute('etiket', 'Ara'); } } catch {}</script>
 ${body}
 </main>
 </body>
