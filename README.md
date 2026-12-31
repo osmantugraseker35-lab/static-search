@@ -6,6 +6,12 @@ Statik siteler için Türkçe ekleri bilen arama. Site derlendikten sonra HTML s
 
 ![Arama kutusuna kanatlarımızdakilerden yazılmış, sözcük kanat-lar-ımız-daki-ler-den diye bölünmüş, altında kanat geçen sayfalar](docs/arama.jpg)
 
+## İndir
+
+Windows için [arabul.exe](https://github.com/osmantugraseker35-lab/arabul/releases/latest/download/arabul.exe): indirip çift tıkla, kurulum istemez. Deneme sayfasının aynısıdır.
+
+Exe imzasız olduğu için Windows ilk açılışta uyarır: "Ek bilgi", sonra "Yine de çalıştır". WebView2 ister, Windows 11'de hazır gelir. Her açılışta bir kez yeni sürüm için GitHub'a bakar.
+
 ## Kullanım
 
 Node 22 ya da sonrası gerekir. Siteyi derledikten sonra çıktı klasörünü ver:
@@ -93,6 +99,10 @@ Son komut deneme sitesini `_site` içine kurar.
 ## In English
 
 Full-text search for static sites that understands Turkish morphology. A build-time indexer strips inflectional suffixes with a table-driven analyser (vowel harmony, consonant softening, vowel drop) and picks roots using a small lexicon plus evidence from the site's own text. The browser part is an 8 KB (gzipped) web component that downloads only the index chunks a query needs. On 102 inflected queries over the demo site it finds 97% of the relevant pages with 99.8% precision, against 85% and 89% for Pagefind with its Turkish stemming.
+
+### Download
+
+[arabul.exe](https://github.com/osmantugraseker35-lab/arabul/releases/latest/download/arabul.exe) for Windows runs the same page as the browser demo, no installation. It is unsigned, so Windows warns on first launch: "More info", then "Run anyway". It needs WebView2, which Windows 11 includes, and checks GitHub for an update once at each launch.
 
 ## Lisans
 
