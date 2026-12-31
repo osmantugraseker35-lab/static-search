@@ -48,6 +48,14 @@ test('Türkçe harfler olmadan yazılınca', async () => {
   assert.deepEqual(await urls('ISTANBUL'), []);
 });
 
+test('iki köke de gidebilen sözcük ikisini de arar', async () => {
+  const both = searcher([page('raft/', 'Raft', ['', 'Raft bir uzlaşma yöntemi.']), page('raf/', 'Raf', ['', 'Raflar duvarda.']), page('tur/', 'Tur', ['', 'Bir tur döndü.']), page('tür/', 'Tür', ['', 'Yeni bir tür.'])]);
+  const found = async (query: string): Promise<string[]> => (await both.search(query)).hits.map(({ url }) => url).sort();
+  assert.deepEqual(await found('rafta '), ['raf/', 'raft/']);
+  assert.deepEqual(await found('turde '), ['tur/', 'tür/']);
+  assert.deepEqual(await found('türde '), ['tür/']);
+});
+
 test('yazım hatası düzeltilir ve söylenir', async () => {
   const { hits, corrected } = await site.search('ögrencliere ');
   assert.equal(hits[0]?.url, 'kitaplik/#bu-yıl-okuduklarım'.replace('bu-yıl-okuduklarım', encodeURIComponent('bu-yıl-okuduklarım')));

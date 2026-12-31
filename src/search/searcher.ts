@@ -1,6 +1,6 @@
 import { type Chunk, chunkOf, type Entry, type Meta, type Page, placed, readChunk, readMeta } from '../format.ts';
 import { plain } from '../lang/letters.ts';
-import { candidates } from '../lang/suffixes.ts';
+import { type Candidate, candidates } from '../lang/suffixes.ts';
 import { distance } from './distance.ts';
 import { parseQuery, type Term } from './query.ts';
 
@@ -172,8 +172,12 @@ export class Searcher {
       return { root: exact[0]!.root, entries: [...exact.map((entry) => ({ entry, weight: 1 })), ...(key === word ? others.map((entry) => ({ entry, weight: 0.4 })) : [])] };
     }
 
-    const root = await this.byRoot(word, false, meta) ?? (key === word ? await this.byRoot(word, true, meta) : null);
-    if (root) return { entries: [{ entry: root, weight: 1 }], root: root.root };
+    const strict = candidates(word);
+    // `turda` turdur, `turde` ise ancak harfsiz yazılmış `türde` olabilir. Uyuma uymayan ek en son denenir.
+    const passes = key === word ? [strict.filter((candidate) => !irregular(candidate)), candidates(word, true), strict] : [strict];
+    let roots: Entry[] = [];
+    for (const [i, possible] of passes.entries()) if (roots.length === 0) roots = await this.byRoot(word, possible, i === 1, meta);
+    if (roots.length > 0) return { entries: roots.map((entry) => ({ entry, weight: 1 })), root: roots[0]!.root };
 
     if (open && key.length > 1) {
       const last = Math.min(chunkOf(key + END, meta.chunks), at + PREFIX_CHUNKS - 1);
@@ -195,18 +199,27 @@ export class Searcher {
     return [...new Set([...here, ...fetched.flat()])];
   }
 
-  /** Sitede bu çekimiyle geçmeyen sözcüğün, dizinde bulunan en uzun kökü. */
-  private async byRoot(word: string, typed: boolean, meta: Meta): Promise<Entry | null> {
-    const possible = candidates(word, typed)
+  /**
+   * Sitede bu çekimiyle geçmeyen sözcüğün dizinde bulunan en uzun kökü. Aynı sayıda ekle başka köke de varılıyorsa
+   * ikisi birden döner: `rafta` hem raf hem Raft olabilir.
+   */
+  private async byRoot(word: string, candidates: Candidate[], typed: boolean, meta: Meta): Promise<Entry[]> {
+    const possible = candidates
       .filter(({ stem }) => stem !== word && stem.length > 1)
-      .sort((a, b) => Number(a.change !== undefined && a.change !== 'yumuşama') - Number(b.change !== undefined && b.change !== 'yumuşama') || b.stem.length - a.stem.length || a.suffixes - b.suffixes);
-    for (const { stem } of possible) {
-      const key = plain(stem);
+      .sort((a, b) => Number(irregular(a)) - Number(irregular(b)) || b.stem.length - a.stem.length || a.suffixes - b.suffixes);
+    const entries = new Set<Entry>();
+    let first: Candidate | null = null;
+    for (const candidate of possible) {
+      if (first && ((irregular(candidate) && !irregular(first)) || candidate.suffixes > first.suffixes)) continue;
+      const key = plain(candidate.stem);
       const chunk = await this.chunk(meta, chunkOf(key, meta.chunks));
-      const entry = chunk.entries.find(({ root }) => (typed ? plain(root) === key : root === stem));
-      if (entry) return entry;
+      for (const entry of chunk.entries) {
+        if (typed ? plain(entry.root) !== key : entry.root !== candidate.stem) continue;
+        entries.add(entry);
+        first ??= candidate;
+      }
     }
-    return null;
+    return [...entries];
   }
 
   /** Yazım hatası: komşu öbeklerdeki en yakın yazılış. Harf atlamak fazladan harf basmaktan sık olduğu için uzunlar önde. */
@@ -228,6 +241,11 @@ export class Searcher {
     }
     return best ? { entries: [{ entry: best.entry, weight: 1 }], used: best.form, root: best.entry.root } : { entries: [] };
   }
+}
+
+/** Yumuşama olağan, öteki ses olayları seyrek. */
+function irregular({ change }: Candidate): boolean {
+  return change !== undefined && change !== 'yumuşama';
 }
 
 function nearest(a: Places, b: Places): number {

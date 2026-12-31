@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { words } from '../src/lang/letters.ts';
+import { plain, words } from '../src/lang/letters.ts';
 import { ROOTS } from '../src/lang/roots.ts';
 import { findRoots } from '../src/lang/stemmer.ts';
 import { candidates, GRAMMAR, isVowel, spell, split, type State } from '../src/lang/suffixes.ts';
@@ -50,6 +50,7 @@ function pickFrom<T>(list: readonly T[], pick: (limit: number) => number): T {
 test('tablodan üretilen her çekimin kökü geri bulunur', () => {
   const pick = randomizer(7);
   let tried = 0;
+  const lost: string[] = [];
   for (const [stem, root] of ROOTS) {
     if (stem.length < 2) continue;
     for (const kind of ['ad', 'eylem'] as const) {
@@ -59,10 +60,12 @@ test('tablodan üretilen her çekimin kökü geri bulunur', () => {
         if (word === '') continue;
         tried++;
         assert.ok(candidates(word).some((candidate) => candidate.stem === stem && candidate.kind === kind), `${stem} → ${word}`);
+        if (!candidates(plain(word), true).some((candidate) => plain(candidate.stem) === plain(stem) && candidate.kind === kind)) lost.push(`${stem} → ${plain(word)}`);
       }
     }
   }
   assert.ok(tried > 20_000, String(tried));
+  assert.deepEqual(lost, []);
 });
 
 const rootOf = (word: string): string => findRoots(words(word)).get(word)!;

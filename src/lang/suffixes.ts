@@ -132,6 +132,8 @@ interface Ending {
   suffix: string;
   /** Aynı ekin bütün yazılışları. */
   forms: string[];
+  /** Türkçe harfler olmadan. */
+  typedForms: string[];
 }
 
 function formsOf(suffix: string): string[] {
@@ -148,7 +150,10 @@ const ENDINGS = new Map<State, Ending[]>();
 for (const [from, to, suffixes] of GRAMMAR) {
   const list = ENDINGS.get(to) ?? [];
   ENDINGS.set(to, list);
-  for (const suffix of suffixes) list.push({ from, suffix, forms: suffix === '' ? [''] : suffix === 'yor' ? ['yor'] : formsOf(suffix) });
+  for (const suffix of suffixes) {
+    const forms = suffix === '' || suffix === 'yor' ? [suffix] : formsOf(suffix);
+    list.push({ from, suffix, forms, typedForms: [...new Set(forms.map(plain))] });
+  }
 }
 
 /** Ünlüyle başlayan ekten önce yumuşamış ya da ünlüsü düşmüş gövdenin yalın hâlleri. */
@@ -195,24 +200,27 @@ export function candidates(word: string, typed = false): Candidate[] {
       if (softens) for (const [stem, change] of hardened(left)) if (state === 'ad' || (change === 'yumuşama' && stem.endsWith('t'))) add(stem, state, count, parts, change);
       return;
     }
-    for (const { from, suffix, forms } of ENDINGS.get(state)!) {
+    for (const { from, suffix, forms, typedForms } of ENDINGS.get(state)!) {
       if (suffix === '') {
         strip(left, from, count, softens, odd, parts);
         continue;
       }
       if (odd) continue;
       if (suffix === 'yor') {
-        if (left.endsWith('yor')) for (const base of beforeYor(left.slice(0, -3))) strip(base, from, count + 1, !isVowel(base.at(-1)), false, ['yor', ...parts]);
+        if (left.endsWith('yor')) for (const base of beforeYor(left.slice(0, -3), typed)) strip(base, from, count + 1, !isVowel(base.at(-1)), false, ['yor', ...parts]);
         continue;
       }
       const cost = suffix === '(I)n' || suffix === '(I)nIz' ? 3 : 1;
-      for (const form of forms) {
+      for (const form of typed ? typedForms : forms) {
         if (left.length <= form.length || !left.endsWith(form)) continue;
         const rest = left.slice(0, -form.length);
         const vowelFirst = isVowel(form[0]);
         const vowel = lastVowel(rest);
         if (typed) {
-          if (vowel && [...(TYPED[vowel] ?? vowel)].some((real) => soundsLike(suffix, rest, real, form))) strip(rest, from, count + cost, vowelFirst, false, [form, ...parts]);
+          if (vowel && realVowels(vowel).some((real) => soundsLike(suffix, rest, real, form))) {
+            strip(rest, from, count + cost, vowelFirst, false, [form, ...parts]);
+            if (vowelFirst && rest.endsWith('g')) strip(`${rest.slice(0, -1)}k`, from, count + cost, false, false, [form, ...parts]);
+          }
           continue;
         }
         if (spell(suffix, rest) === form) strip(rest, from, count + cost, vowelFirst, false, [form, ...parts]);
@@ -237,16 +245,20 @@ function soundsLike(suffix: string, rest: string, vowel: string, form: string): 
 }
 
 /** `-yor` önündeki geniş ünlü daralır: bekle → bekliyor, topla → topluyor, de → diyor. */
-function beforeYor(left: string): string[] {
+function beforeYor(left: string, typed: boolean): string[] {
   const narrow = left.at(-1)!;
   if (!'ıiuü'.includes(narrow)) return [];
   const body = left.slice(0, -1);
   const vowel = lastVowel(body);
   if (vowel === undefined) return [`${body}e`];
-  const bases = [left];
-  if (NARROW[vowel] !== narrow) return bases;
-  if (!isVowel(body.at(-1))) bases.push(body, body + wide(vowel));
-  return bases;
+  const fitting = typed ? realVowels(vowel).filter((real) => plain(NARROW[real]!) === narrow) : NARROW[vowel] === narrow ? [vowel] : [];
+  if (fitting.length === 0 || isVowel(body.at(-1))) return [left];
+  return [left, body, ...new Set(fitting.map((real) => body + wide(real)))];
+}
+
+/** Harfsiz yazılmış ünlünün aslında ne olabileceği: `o` için o ve ö. */
+function realVowels(vowel: string): string[] {
+  return [...(TYPED[vowel] ?? vowel)];
 }
 
 export interface Split {

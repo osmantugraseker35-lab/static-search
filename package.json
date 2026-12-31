@@ -2,7 +2,7 @@
   "name": "arabul",
   "version": "0.1.0",
   "private": true,
-  "description": "Statik siteler için Türkçe ekleri bilen, sunucusuz site içi arama",
+  "description": "Statik siteler için Türkçe ekleri bilen arama",
   "type": "module",
   "license": "MIT",
   "author": "osmantugraseker35-lab",
@@ -25,7 +25,6 @@
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "marked": "^18.4.5",
-    "parse5": "^8.1.1",
     "snowball-stemmers": "^0.6.0",
     "typescript": "^7.1.2"
   },
@@ -34,5 +33,8 @@
   },
   "files": [
     "dist"
-  ]
+  ],
+  "dependencies": {
+    "parse5": "^8.1.1"
+  }
 }
