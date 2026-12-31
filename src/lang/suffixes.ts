@@ -12,6 +12,8 @@ export interface Candidate {
   kind: 'ad' | 'eylem';
   /** Sökülen ek sayısı. İkinci kişi iyeliği (`kayan`: kaya-n) bilgi metninde seyrektir, üç sayılır. */
   suffixes: number;
+  /** Sökülen ekler, sözcükteki yazılışlarıyla ve sırasıyla. */
+  parts: string[];
   /** Gövde ancak bu ses olayıyla çıkıyorsa. Başka yerden doğrulanmadan güvenilmez. */
   change?: Change;
 }
@@ -174,33 +176,33 @@ const TYPED: Record<string, string> = { i: 'iı', o: 'oö', u: 'uü' };
  */
 export function candidates(word: string, typed = false): Candidate[] {
   const found = new Map<string, Candidate>();
-  const add = (stem: string, kind: Candidate['kind'], suffixes: number, change?: Change): void => {
+  const add = (stem: string, kind: Candidate['kind'], suffixes: number, parts: string[], change?: Change): void => {
     if (lastVowel(stem) === undefined || stem.length < 2) return;
     if (suffixes > 0 && !isVowel(stem.at(-1)) && !isVowel(stem.at(-2)) && !PAIRS.has(stem.slice(-2))) change ??= 'çift';
     const known = found.get(`${stem} ${kind}`);
     if (known && (!known.change === !change ? known.suffixes <= suffixes : change)) return;
-    found.set(`${stem} ${kind}`, { stem, kind, suffixes, ...(change ? { change } : {}) });
+    found.set(`${stem} ${kind}`, { stem, kind, suffixes, parts, ...(change ? { change } : {}) });
   };
 
   const seen = new Set<string>();
   /** `softens`: sökülen ek ünlüyle başlıyordu. `odd`: ek gövdeye uymuyordu, bundan sonra ek sökülemez. */
-  const strip = (left: string, state: State, count: number, softens: boolean, odd: boolean): void => {
+  const strip = (left: string, state: State, count: number, softens: boolean, odd: boolean, parts: string[]): void => {
     const mark = `${left} ${state} ${softens} ${odd}`;
     if (seen.has(mark)) return;
     seen.add(mark);
     if (state === 'ad' || state === 'eylem') {
-      add(left, state, count, odd ? 'uyumsuzluk' : undefined);
-      if (softens) for (const [stem, change] of hardened(left)) if (state === 'ad' || (change === 'yumuşama' && stem.endsWith('t'))) add(stem, state, count, change);
+      add(left, state, count, parts, odd ? 'uyumsuzluk' : undefined);
+      if (softens) for (const [stem, change] of hardened(left)) if (state === 'ad' || (change === 'yumuşama' && stem.endsWith('t'))) add(stem, state, count, parts, change);
       return;
     }
     for (const { from, suffix, forms } of ENDINGS.get(state)!) {
       if (suffix === '') {
-        strip(left, from, count, softens, odd);
+        strip(left, from, count, softens, odd, parts);
         continue;
       }
       if (odd) continue;
       if (suffix === 'yor') {
-        if (left.endsWith('yor')) for (const base of beforeYor(left.slice(0, -3))) strip(base, from, count + 1, !isVowel(base.at(-1)), false);
+        if (left.endsWith('yor')) for (const base of beforeYor(left.slice(0, -3))) strip(base, from, count + 1, !isVowel(base.at(-1)), false, ['yor', ...parts]);
         continue;
       }
       const cost = suffix === '(I)n' || suffix === '(I)nIz' ? 3 : 1;
@@ -210,21 +212,21 @@ export function candidates(word: string, typed = false): Candidate[] {
         const vowelFirst = isVowel(form[0]);
         const vowel = lastVowel(rest);
         if (typed) {
-          if (vowel && [...(TYPED[vowel] ?? vowel)].some((real) => soundsLike(suffix, rest, real, form))) strip(rest, from, count + cost, vowelFirst, false);
+          if (vowel && [...(TYPED[vowel] ?? vowel)].some((real) => soundsLike(suffix, rest, real, form))) strip(rest, from, count + cost, vowelFirst, false, [form, ...parts]);
           continue;
         }
-        if (spell(suffix, rest) === form) strip(rest, from, count + cost, vowelFirst, false);
+        if (spell(suffix, rest) === form) strip(rest, from, count + cost, vowelFirst, false, [form, ...parts]);
         // saat → saati, kontrol → kontrolü
-        else if (vowel && FRONTED[vowel] && spell(suffix, rest, FRONTED[vowel]) === form) strip(rest, from, count + cost, vowelFirst, true);
+        else if (vowel && FRONTED[vowel] && spell(suffix, rest, FRONTED[vowel]) === form) strip(rest, from, count + cost, vowelFirst, true, [form, ...parts]);
         if (vowelFirst && rest.endsWith('ğ')) {
           const hard = `${rest.slice(0, -1)}k`;
-          if (spell(suffix, hard) === form) strip(hard, from, count + cost, false, false);
+          if (spell(suffix, hard) === form) strip(hard, from, count + cost, false, false, [form, ...parts]);
         }
       }
     }
   };
-  add(word, 'ad', 0);
-  strip(word, 'son', 0, false, false);
+  add(word, 'ad', 0, []);
+  strip(word, 'son', 0, false, false, []);
   return [...found.values()];
 }
 
@@ -245,4 +247,22 @@ function beforeYor(left: string): string[] {
   if (NARROW[vowel] !== narrow) return bases;
   if (!isVowel(body.at(-1))) bases.push(body, body + wide(vowel));
   return bases;
+}
+
+export interface Split {
+  /** Sözcüğün ekten önceki kısmı, yazıldığı gibi: `kitabı` için `kitab`. */
+  body: string;
+  parts: string[];
+}
+
+/** Sözcüğü bilinen köküne göre parçalar. Kök bu sözcükten çıkmıyorsa `null`. */
+export function split(word: string, root: string): Split | null {
+  const typed = plain(word) === word;
+  const found = [...candidates(word), ...(typed ? candidates(word, true) : [])]
+    .filter(({ stem }) => stem === root || (typed && plain(stem) === plain(root)))
+    .sort((a, b) => a.suffixes - b.suffixes)[0];
+  if (!found) return null;
+  // Ekler sökülürken sertleştirilmiş olabilir (`tüğ` yerine `tük`), harfler sözcükten alınır.
+  let at = word.length - found.parts.join('').length;
+  return { body: word.slice(0, at), parts: found.parts.map(({ length }) => word.slice(at, (at += length))) };
 }

@@ -18,6 +18,8 @@ export interface Results {
   hits: Hit[];
   /** Dizinde olmadığı için en yakın yazılışıyla aranan sözcükler. */
   corrected: { typed: string; used: string }[];
+  /** Aranan sözcükler ve dizinde vardıkları kökler. Yazımı süren sözcüğün kökü olmayabilir. */
+  understood: { word: string; root: string | null }[];
 }
 
 interface Weighted {
@@ -27,6 +29,7 @@ interface Weighted {
 
 interface Resolved {
   entries: Weighted[];
+  root?: string;
   used?: string;
 }
 
@@ -59,12 +62,12 @@ export class Searcher {
   async search(query: string, limit = 10): Promise<Results> {
     const terms = parseQuery(query);
     const wanted = terms.filter(({ excluded }) => !excluded);
-    if (wanted.length === 0) return { total: 0, hits: [], corrected: [] };
+    if (wanted.length === 0) return { total: 0, hits: [], corrected: [], understood: [] };
     const meta = await this.meta();
-    const corrected: Results['corrected'] = [];
+    const resolved = new Map<string, Resolved>();
     const [found, unwanted] = await Promise.all([
-      Promise.all(wanted.map((term) => this.pagesOf(term, meta, corrected))),
-      Promise.all(terms.filter(({ excluded }) => excluded).map((term) => this.pagesOf(term, meta, []))),
+      Promise.all(wanted.map((term) => this.pagesOf(term, meta, resolved))),
+      Promise.all(terms.filter(({ excluded }) => excluded).map((term) => this.pagesOf(term, meta, new Map()))),
     ]);
 
     const count = meta.pages.length;
@@ -93,7 +96,10 @@ export class Searcher {
       const places = found.map((pages) => pages.get(page) ?? new Map<number, number>());
       return { ...describe(await this.page(meta.pages[page]!), places, meta.titles[page]!), score };
     });
-    return { total: best.length, hits: await Promise.all(hits), corrected };
+    const asked = [...new Set(wanted.flatMap((term) => term.words))].map((word) => ({ word, ...resolved.get(word)! }));
+    const corrected = asked.flatMap(({ word, used }) => (used ? [{ typed: word, used }] : []));
+    const understood = asked.map(({ word, root }) => ({ word, root: root ?? null }));
+    return { total: best.length, hits: await Promise.all(hits), corrected, understood };
   }
 
   private once<T>(name: string, read: (bytes: Uint8Array) => T): Promise<T> {
@@ -120,12 +126,12 @@ export class Searcher {
   }
 
   /** Terimin geçtiği sayfalar ve sayfadaki yerleri. */
-  private async pagesOf({ words: list, open }: Term, meta: Meta, corrected: Results['corrected']): Promise<Map<number, Places>> {
+  private async pagesOf({ words: list, open }: Term, meta: Meta, resolved: Map<string, Resolved>): Promise<Map<number, Places>> {
     const parts = await Promise.all(list.map(async (word) => {
-      const { entries, used } = await this.resolve(word, open, meta);
-      if (used) corrected.push({ typed: word, used });
+      const found = await this.resolve(word, open, meta);
+      resolved.set(word, found);
       const pages = new Map<number, Places>();
-      for (const { entry, weight } of entries) {
+      for (const { entry, weight } of found.entries) {
         for (const { page, occurrences } of entry.pages) {
           let places = pages.get(page);
           if (!places) pages.set(page, (places = new Map()));
@@ -162,12 +168,12 @@ export class Searcher {
       const exact = same.filter(({ root, forms }) => root === word || forms.includes(word));
       // `on` yazan `ön` de arıyor olabilir, `ön` yazan `on` aramıyordur.
       const others = same.filter((entry) => !exact.includes(entry));
-      if (exact.length === 0) return { entries: others.map((entry) => ({ entry, weight: 1 })) };
-      return { entries: [...exact.map((entry) => ({ entry, weight: 1 })), ...(key === word ? others.map((entry) => ({ entry, weight: 0.4 })) : [])] };
+      if (exact.length === 0) return { entries: others.map((entry) => ({ entry, weight: 1 })), root: others[0]!.root };
+      return { root: exact[0]!.root, entries: [...exact.map((entry) => ({ entry, weight: 1 })), ...(key === word ? others.map((entry) => ({ entry, weight: 0.4 })) : [])] };
     }
 
     const root = await this.byRoot(word, false, meta) ?? (key === word ? await this.byRoot(word, true, meta) : null);
-    if (root) return { entries: [{ entry: root, weight: 1 }] };
+    if (root) return { entries: [{ entry: root, weight: 1 }], root: root.root };
 
     if (open && key.length > 1) {
       const last = Math.min(chunkOf(key + END, meta.chunks), at + PREFIX_CHUNKS - 1);
@@ -203,19 +209,24 @@ export class Searcher {
     return null;
   }
 
-  /** Yazım hatası: komşu öbeklerdeki en yakın yazılış, eşitse sitede en çok geçeni. */
+  /** Yazım hatası: komşu öbeklerdeki en yakın yazılış. Harf atlamak fazladan harf basmaktan sık olduğu için uzunlar önde. */
   private async nearby(key: string, at: number, meta: Meta): Promise<Resolved> {
     const limit = key.length < 4 ? 0 : key.length < 8 ? 1 : 2;
     if (limit === 0) return { entries: [] };
     const chunks = await Promise.all([at - 1, at, at + 1].filter((i) => i >= 0 && i < meta.chunks.length).map((i) => this.chunk(meta, i)));
     let best: { entry: Entry; form: string; away: number } | null = null;
+    const better = (entry: Entry, form: string, away: number): boolean => {
+      if (!best || away !== best.away) return !best || away < best.away;
+      const longer = Number(form.length > key.length) - Number(best.form.length > key.length);
+      return longer !== 0 ? longer > 0 : entry.pages.length > best.entry.pages.length;
+    };
     for (const entry of chunks.flatMap(({ entries }) => entries)) {
       for (const form of [entry.root, ...entry.forms]) {
         const away = distance(key, plain(form), limit);
-        if (away <= limit && (!best || away < best.away || (away === best.away && entry.pages.length > best.entry.pages.length))) best = { entry, form, away };
+        if (away <= limit && better(entry, form, away)) best = { entry, form, away };
       }
     }
-    return best ? { entries: [{ entry: best.entry, weight: 1 }], used: best.form } : { entries: [] };
+    return best ? { entries: [{ entry: best.entry, weight: 1 }], used: best.form, root: best.entry.root } : { entries: [] };
   }
 }
 

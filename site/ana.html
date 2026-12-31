@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>arabul: Türkçe ekleri bilen site içi arama</title>
+    <meta name="description" content="Statik siteler için sunucusuz arama. Kitaplarımızdan yazınca kitap geçen sayfayı bulur." />
+    <meta name="theme-color" content="#fffdf4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1d352d" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 4h8v8H1z' fill='%2322356f'/%3E%3Cpath d='M10 4h5v8h-5z' fill='%23c1352b'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="ana.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>arabul</h1>
+        <p>Statik siteler için arama. Sözcüğü köküne ayırır, sunucu istemez, her aramada yalnızca gereken parçayı indirir. Burada {{SAYFA}} projemin açıklaması aranıyor.</p>
+        <a href="https://github.com/osmantugraseker35-lab/arabul">Kaynak kodu ve kurulum</a>
+      </header>
+      <arabul-kutusu sayfada etiket="Bir sözcük yaz, istediğin ekle">
+        <div id="fisler" class="fisler" hidden></div>
+        <ul id="denemeler" class="denemeler">
+          <li><button type="button">kanatlarımızdakilerden</button> beş ek alsa da kanadı bulur</li>
+          <li><button type="button">ucagin agirligi</button> Türkçe harfler olmadan</li>
+          <li><button type="button">çalışmayan</button> “çalışır”, “çalıştığında”, “çalışıyor” ile eşleşir</li>
+          <li><button type="button">yazcı tablsı</button> yazım hatası düzeltilir</li>
+          <li><button type="button">"ince duvar" -kanat</button> yan yana geçsin, kanat geçmesin</li>
+        </ul>
+      </arabul-kutusu>
+      <noscript>Arama tarayıcıda çalıştığı için JavaScript gerekiyor.</noscript>
+    </main>
+    <script type="module" src="arabul/arabul.js"></script>
+    <script type="module" src="ana.js"></script>
+  </body>
+</html>

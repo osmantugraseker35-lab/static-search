@@ -52,6 +52,9 @@ test('yazım hatası düzeltilir ve söylenir', async () => {
   const { hits, corrected } = await site.search('ögrencliere ');
   assert.equal(hits[0]?.url, 'kitaplik/#bu-yıl-okuduklarım'.replace('bu-yıl-okuduklarım', encodeURIComponent('bu-yıl-okuduklarım')));
   assert.deepEqual(corrected, [{ typed: 'ögrencliere', used: 'öğrencilere' }]);
+  // İkisi de bir harf uzakta, eksik harf daha olası.
+  const both = searcher([page('a/', 'Yazı', ['', 'Yazı yazı.']), page('b/', 'Yazı', ['', 'Yazıcı ile yazı.'])]);
+  assert.deepEqual((await both.search('yazcı ')).corrected, [{ typed: 'yazcı', used: 'yazıcı' }]);
 });
 
 test('yazımı süren sözcüğün devamı eşleşir, bitmişinki eşleşmez', async () => {

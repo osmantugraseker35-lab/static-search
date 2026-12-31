@@ -19,7 +19,7 @@ export interface Built {
 }
 
 /** Öbeğin sıkıştırılmadan önceki yaklaşık boyu. */
-const CHUNK = 32 << 10;
+const CHUNK = 16 << 10;
 
 interface Read {
   page: Page;

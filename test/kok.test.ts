@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { words } from '../src/lang/letters.ts';
 import { ROOTS } from '../src/lang/roots.ts';
 import { findRoots } from '../src/lang/stemmer.ts';
-import { candidates, GRAMMAR, isVowel, spell, type State } from '../src/lang/suffixes.ts';
+import { candidates, GRAMMAR, isVowel, spell, split, type State } from '../src/lang/suffixes.ts';
 
 /** Tohumu aynıysa aynı sayılar (mulberry32). */
 function randomizer(seed: number): (limit: number) => number {
@@ -112,4 +112,13 @@ test('elle işaretlenmiş örneklerdeki başarı düşmez', () => {
     assert.ok(found > 0.95, `${file}: ${found}`);
     assert.ok(right > 0.99, `${file}: ${right}`);
   }
+});
+
+test('sözcük, bilinen köküne göre yazıldığı harflerle parçalanır', () => {
+  assert.deepEqual(split('kanatlarımızdakilerden', 'kanat'), { body: 'kanat', parts: ['lar', 'ımız', 'daki', 'ler', 'den'] });
+  assert.deepEqual(split('çöktüğünde', 'çök'), { body: 'çök', parts: ['tüğ', 'ün', 'de'] });
+  assert.deepEqual(split('kitabı', 'kitap'), { body: 'kitab', parts: ['ı'] });
+  assert.deepEqual(split('ucagin', 'uçak'), { body: 'ucag', parts: ['in'] });
+  assert.deepEqual(split('kanat', 'kanat'), { body: 'kanat', parts: [] });
+  assert.equal(split('kanat', 'raf'), null);
 });

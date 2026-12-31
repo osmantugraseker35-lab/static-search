@@ -11,18 +11,28 @@
     "url": "git+https://github.com/osmantugraseker35-lab/arabul.git"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=22"
   },
   "scripts": {
     "typecheck": "tsc",
-    "test": "node --test test/*.test.ts"
+    "test": "npm run build && node --test test/*.test.ts",
+    "build": "node build.ts",
+    "prepare": "npm run build",
+    "site": "npm run build && node site/kur.ts"
   },
   "devDependencies": {
+    "@fontsource/andika": "^6.0.2",
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "marked": "^18.4.5",
+    "parse5": "^8.1.1",
     "snowball-stemmers": "^0.6.0",
     "typescript": "^7.1.2"
   },
-  "dependencies": {
-    "parse5": "^8.1.1"
-  }
+  "bin": {
+    "arabul": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ]
 }
