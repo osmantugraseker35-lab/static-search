@@ -1,3 +1,5 @@
+import { plain } from './letters.ts';
+
 /**
  * Çekim eklerini sondan başa söker. Ekler ve sıraları aşağıdaki tabloda; ünlü uyumu, sertleşme, yumuşama ve
  * kaynaştırma harfleri denetlendiği için ek gibi görünen her son hece sökülmez.
@@ -152,7 +154,7 @@ function hardened(stem: string): [stem: string, change: Change][] {
   const body = stem.slice(0, -1);
   const last = stem.at(-1)!;
   const forms: [string, Change][] = [];
-  const hard = { b: 'p', c: 'ç', d: 't', ğ: 'kg', g: body.endsWith('n') ? 'k' : '' }[last] ?? '';
+  const hard = { b: 'p', c: 'ç', d: 't', ğ: 'kg', g: 'k' }[last] ?? '';
   for (const letter of hard) forms.push([body + letter, 'yumuşama']);
   if (!isVowel(last) && !isVowel(body.at(-1))) {
     if (body.endsWith(last)) forms.push([body, 'ikizleşme']);
@@ -163,8 +165,14 @@ function hardened(stem: string): [stem: string, change: Change][] {
   return forms;
 }
 
-/** Sözcüğün olası bütün gövdeleri. Kendisi her zaman aralarındadır. */
-export function candidates(word: string): Candidate[] {
+/** Türkçe harfleri olmadan yazılmış gövdenin son ünlüsü ne olabilirdi? */
+const TYPED: Record<string, string> = { i: 'iı', o: 'oö', u: 'uü' };
+
+/**
+ * Sözcüğün olası bütün gövdeleri. Kendisi her zaman aralarındadır. `typed` ise sözcük Türkçe harfler olmadan
+ * yazılmıştır (`agaclarin`): uyum ve sertleşme buna göre gevşetilir, gövdeler de öyle döner.
+ */
+export function candidates(word: string, typed = false): Candidate[] {
   const found = new Map<string, Candidate>();
   const add = (stem: string, kind: Candidate['kind'], suffixes: number, change?: Change): void => {
     if (lastVowel(stem) === undefined || stem.length < 2) return;
@@ -201,6 +209,10 @@ export function candidates(word: string): Candidate[] {
         const rest = left.slice(0, -form.length);
         const vowelFirst = isVowel(form[0]);
         const vowel = lastVowel(rest);
+        if (typed) {
+          if (vowel && [...(TYPED[vowel] ?? vowel)].some((real) => soundsLike(suffix, rest, real, form))) strip(rest, from, count + cost, vowelFirst, false);
+          continue;
+        }
         if (spell(suffix, rest) === form) strip(rest, from, count + cost, vowelFirst, false);
         // saat → saati, kontrol → kontrolü
         else if (vowel && FRONTED[vowel] && spell(suffix, rest, FRONTED[vowel]) === form) strip(rest, from, count + cost, vowelFirst, true);
@@ -214,6 +226,12 @@ export function candidates(word: string): Candidate[] {
   add(word, 'ad', 0);
   strip(word, 'son', 0, false, false);
   return [...found.values()];
+}
+
+function soundsLike(suffix: string, rest: string, vowel: string, form: string): boolean {
+  const spelled = spell(suffix, rest, vowel);
+  // Sondaki c aslında ç olabilir: agac-ta
+  return spelled !== null && (plain(spelled) === plain(form) || (rest.endsWith('c') && plain(spelled).replace(/^d/, 't') === plain(form)));
 }
 
 /** `-yor` önündeki geniş ünlü daralır: bekle → bekliyor, topla → topluyor, de → diyor. */
