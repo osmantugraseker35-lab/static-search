@@ -25,12 +25,12 @@ jobs:
       - name: Yayınla
         env:
           GH_TOKEN: ${{ github.token }}
-          AD: arabul.exe
+          AD: static-search.exe
         run: |
           surum=${GITHUB_REF_NAME#v}
           test "$surum" = "$(grep -m1 '^version' masaustu/Cargo.toml | cut -d'"' -f2)"
-          cp "masaustu/target/release/$AD" .
+          cp "masaustu/target/release/arabul.exe" "$AD"
           printf '{"surum":"%s","dosya":"%s","boyut":%s,"sha256":"%s"}\n' \
             "$surum" "$AD" "$(stat -c %s "$AD")" "$(sha256sum "$AD" | cut -c1-64)" > surum.json
           gh release create "$GITHUB_REF_NAME" "$AD" surum.json --title "$GITHUB_REF_NAME" \
-            --notes "Windows için \`$AD\`: indirip çift tıkla, kurulum istemez."
+            --notes "Download $AD and double-click it to run on Windows. No installation required."

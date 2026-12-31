@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>arabul: Türkçe ekleri bilen site içi arama</title>
+    <title>Static Search</title>
     <meta name="description" content="Statik siteler için sunucusuz arama. Kitaplarımızdan yazınca kitap geçen sayfayı bulur." />
     <link rel="canonical" href="https://osmantugraseker35-lab.github.io/arabul/" />
     <meta property="og:type" content="website" />
@@ -64,5 +64,69 @@
     </main>
     <script type="module" src="arabul/arabul.js"></script>
     <script type="module" src="ana.js"></script>
-  </body>
+  <script>
+(() => {
+    const key = 'static-search:language';
+    const url = new URL(location.href);
+    const requested = url.searchParams.get('lang');
+    let saved;
+    try { saved = localStorage.getItem(key); } catch {}
+    const lang = (requested === 'en' || requested === 'tr' ? requested : saved) === 'tr' ? 'tr' : 'en';
+    document.documentElement.lang = lang;
+    
+    const labels = {
+  "arabul: Türkçe ekleri bilen site içi arama": "Static Search",
+  "arabul": "Static Search",
+  "Statik siteler için arama. Sözcüğü köküne ayırır, sunucu istemez, her aramada yalnızca gereken parçayı indirir.": "Search static sites without a server. Each query downloads only the index fragments it needs and matches Turkish word stems.",
+
+  "Kaynak kodu ve kurulum": "Source and setup",
+  "beş ek alsa da kanadı bulur": "Finds the root “kanat” even with five suffixes",
+  "Türkçe harfler olmadan": "Search without Turkish characters",
+  "“çalışır”, “çalıştığında”, “çalışıyor” ile eşleşir": "Matches “çalışır”, “çalıştığında” and “çalışıyor”",
+  "yazım hatası düzeltilir": "Corrects typos",
+  "yan yana geçsin, kanat geçmesin": "Match the phrase and exclude “kanat”",
+  "Kendi dosyalarında ara": "Search your files",
+  "Word (docx), EPUB kitap, metin, Markdown ya da HTML. Seç ya da sayfaya sürükle. Dosyalar bilgisayarından çıkmaz.": "Choose or drop Word (.docx), EPUB, text, Markdown or HTML files. Files stay on your computer.",
+  "Dosya seç": "Choose files",
+  "Dosyalarımı kaldır": "Remove my files",
+  "Önceki": "Previous",
+  "Sonraki": "Next",
+  "Kapat": "Close",
+  "Arama tarayıcıda çalıştığı için JavaScript gerekiyor.": "Enable JavaScript to search in your browser.",
+  "Koyu tema": "Dark theme",
+  "Açık tema": "Light theme"
+};
+    if (lang === 'en') {
+      document.getElementById('nerede').textContent = ' Search project descriptions or open your own files.';
+      const translate = value => {
+        const text = value.trim();
+        return Object.hasOwn(labels, text) ? value.replace(text, () => labels[text]) : value;
+      };
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (!node.parentElement.closest('script,style,pre,code,textarea,[contenteditable]')) node.data = translate(node.data);
+      }
+      for (const attr of ['aria-label','title','placeholder','data-koyu','data-acik']) {
+        for (const el of document.querySelectorAll('[' + attr + ']')) el.setAttribute(attr, translate(el.getAttribute(attr)));
+      }
+    }
+    const theme = document.querySelector('#tema, button.tema, #theme');
+    if (!theme) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = theme.classList.contains('plain') ? 'plain' : 'language-switch';
+    button.textContent = lang === 'en' ? 'Türkçe' : 'English';
+    button.lang = lang === 'en' ? 'tr' : 'en';
+    button.onclick = () => {
+      const next = button.lang;
+      try { localStorage.setItem(key, next); } catch {}
+      const current = new URL(location.href);
+      current.searchParams.set('lang', next);
+      location.assign(current.href);
+    };
+    theme.before(button);
+  })();
+</script>
+</body>
 </html>

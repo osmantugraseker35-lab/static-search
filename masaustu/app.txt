@@ -1,2 +1,2 @@
-arabul
+Static Search
 ../_site
