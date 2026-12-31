@@ -61,3 +61,12 @@ test('yanlış kullanım 2, dizinlenecek sayfa yoksa 1', (t) => {
   assert.equal(run(folder, '--haric', 'a.html').status, 1);
   assert.equal(run('--help').status, 0);
 });
+
+
+test('desenler birleşir, hariç tutulan klasör atlanır', (t) => {
+  const root = site(t, { 'a/x.html': 'Kitap', 'a/alt/y.html': 'Kitap', 'b.htm': 'Kitap', 'c.html': 'Kitap' });
+  const result = run(root, '--desen', 'a/**/*.html', '--desen', 'b.htm', '--haric', 'a/alt');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^2 sayfa,/);
+  assert.equal(run(root, '--desen', 'eksik/**').status, 1);
+});

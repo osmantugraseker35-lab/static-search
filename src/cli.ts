@@ -2,6 +2,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
+import * as paths from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -14,6 +15,7 @@ const USAGE = `Kullanım: arabul <site klasörü> [seçenekler]
 
   --klasor <ad>       dizinin yazılacağı klasör, sitenin içinde (varsayılan: arabul)
   --icerik <seçici>   aranacak kısım: etiket, #kimlik ya da .sınıf (varsayılan: main, yoksa article, yoksa body)
+  --desen <glob>      siteye göre HTML yolu, birden çok kez verilebilir
   --haric <yol>       dizine girmeyecek dosya ya da klasör, birden çok kez verilebilir`;
 
 class Usage extends Error {}
@@ -30,7 +32,7 @@ function* htmlFiles(folder: string, skip: Set<string>): Generator<string> {
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { klasor: { type: 'string', default: 'arabul' }, icerik: { type: 'string' }, haric: { type: 'string', multiple: true, default: [] }, help: { type: 'boolean', short: 'h' } },
+    options: { desen: { type: 'string', multiple: true, default: [] }, klasor: { type: 'string', default: 'arabul' }, icerik: { type: 'string' }, haric: { type: 'string', multiple: true, default: [] }, help: { type: 'boolean', short: 'h' } },
   });
   if (values.help) return console.log(USAGE);
   if (positionals.length !== 1) throw new Usage();
@@ -39,10 +41,12 @@ async function main(): Promise<void> {
   const output = resolve(site, values.klasor);
   if (!output.startsWith(site + sep)) throw new Usage('--klasor sitenin içinde olmalı');
 
+  if (values.desen.length && !paths.matchesGlob) throw new Usage('--desen için Node 22.5 veya sonrası gerekir');
   const begin = performance.now();
   const skip = new Set([output, ...values.haric.map((path) => resolve(site, path))]);
   const sources: Source[] = [];
   for (const path of htmlFiles(site, skip)) {
+    if (values.desen.length && !values.desen.some((pattern) => paths.matchesGlob(relative(site, path), pattern))) continue;
     const page = extract(readFileSync(path, 'utf8'), values.icerik);
     if (!page) continue;
     const url = relative(site, path).split(sep).map(encodeURIComponent).join('/').replace(/(^|\/)index\.html?$/i, '$1');

@@ -97,3 +97,11 @@ Full-text search for static sites that understands Turkish morphology. A build-t
 ## Lisans
 
 MIT. Deneme sitesindeki yazı tipi Andika, SIL Open Font License 1.1.
+
+## Sayfa seçimi
+
+`arabul site --desen "blog/**/*.html" --desen "index.html" --haric blog/taslak` iki desenden birine uyan HTML sayfalarını tarar. Yollar site köküne göredir. Hariç tutulanlar her zaman atlanır. Desenler için Node 22.5+ gerekir.
+
+## Sorumluluk reddi
+
+Yazılım ve belgeler hata içerebilir. Önemli işlemlerden önce sonuçları doğrulayın ve verilerinizi yedekleyin. Hatalı hesaplama, eksik veya yanlış sonuç, veri kaybı, kullanım hatası ya da bu içeriklerin kullanımından doğabilecek diğer zararlar için yürürlükteki hukukun izin verdiği ölçüde hiçbir sorumluluk kabul etmiyorum.
