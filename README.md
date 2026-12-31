@@ -1,22 +1,138 @@
 # Static Search
 
-[Türkçe](#türkçe-arabul)
+Full-text search for static sites that understands Turkish suffixes.
 
-Full-text search for static sites that understands Turkish morphology. A build-time indexer strips inflectional suffixes with a table-driven analyser (vowel harmony, consonant softening, vowel drop) and picks roots using a small lexicon plus evidence from the site's own text. The browser part is an 8 KB (gzipped) web component that downloads only the index chunks a query needs. On 102 inflected queries over the demo site it finds 97% of the relevant pages with 99.8% precision, against 85% and 89% for Pagefind with its Turkish stemming.
+**[Open in the browser](https://osmantugraseker35-lab.github.io/static-search/?lang=en)** · **[Download for Windows](https://github.com/osmantugraseker35-lab/static-search/releases/latest/download/static-search.exe)**
+
+English · [Türkçe](#türkçe-arabul)
+
+![Static Search](docs/screenshot-en.webp)
+
+It is search for static sites that knows Turkish suffixes. It indexes the HTML pages after the site is built, the search runs in the browser and no server is needed. Someone typing "kitaplarımızdan" (from our books) also finds a page that only says "kitabı" (the book). In Turkish the app is called arabul.
+
+The browser demo searches the descriptions of 32 of my projects and shows the word you type split into its root and suffixes. You can also open your own Word, EPUB, text or HTML files and search inside them; the files do not leave the browser. The part in the browser is a web component of 8 KB (gzipped) that downloads only the index chunks a query needs.
 
 ## Download
 
+For Windows: [static-search.exe](https://github.com/osmantugraseker35-lab/static-search/releases/latest/download/static-search.exe). Download and double-click; no installation. It is the same page as the browser demo.
+
+It is unsigned, so Windows warns on first launch: "More info", then "Run anyway". It needs WebView2, which Windows 11 includes, and checks GitHub for a new version once at each launch.
+
 If you use the old `arabul.exe`, it cannot update itself: download `static-search.exe` once by hand. Your saved data stays.
 
-[static-search.exe](https://github.com/osmantugraseker35-lab/static-search/releases/latest/download/static-search.exe) for Windows runs the same page as the browser demo, no installation. It is unsigned, so Windows warns on first launch: "More info", then "Run anyway". It needs WebView2, which Windows 11 includes, and checks GitHub for an update once at each launch.
+## Usage
 
-## Türkçe: arabul
+Needs Node 22 or newer. After building your site, give it the output folder:
+
+```
+npx github:osmantugraseker35-lab/static-search _site
+```
+
+The index is written to `_site/arabul/`. Add this to your pages:
+
+```html
+<script type="module" src="/arabul/arabul.js"></script>
+<arabul-kutusu></arabul-kutusu>
+```
+
+The button or the `/` key opens the search window. Arrow keys move through the results.
+
+The `<main>` element of each page is indexed, or `<article>` if there is none, or else `<body>`. Navigation, footer, hidden elements and those marked `data-arama="yok"` are left out. Pages with `noindex` are skipped. Use `--icerik ".post"` for another part and `--haric draft` for a folder to leave out.
+
+| Attribute | What it does |
+| --- | --- |
+| `etiket` | Text of the button and the box |
+| `sayfada` | Opens no window, stays in place. The search is kept in the address as `?ara=` and can be shared. |
+| `dizin` | Address of the index folder, if it is not next to the script |
+| `kok` | Root address of the site, if it is not one level above the index folder |
+
+Font and colours come from the page. Change them with `--arabul-vurgu`, `--arabul-zemin`, `--arabul-cizgi`, `--arabul-soluk`, `--arabul-odak` and `--arabul-kose`.
+
+The command line writes in Turkish.
+
+### What can be typed in the box
+
+| Typed | Meaning |
+| --- | --- |
+| `kanat montajı` | Both must appear. If no page has both, those with one are shown. |
+| `"ince duvar"` | Side by side, suffixes may differ |
+| `duvar -ince` | Without "ince" |
+| `ucagin` | Found without Turkish letters too |
+| `yazcı` | If not on the site, the closest spelling is searched and you are told |
+
+## How it works
+
+**Suffixes.** A Turkish noun can take thousands of forms, so suffixes are removed with a table, not a list. [suffixes.ts](src/lang/suffixes.ts) holds which suffix may follow which and takes the word apart from the end. At each step it looks at vowel harmony, consonant softening (kitabı, kitap), vowel drop (şehri, şehir) and vowel narrowing (bekliyor, bekle). Derivational suffixes that make a new meaning, like "kitaplık" (bookcase), are mostly kept, because someone looking for a book is not looking for a bookcase.
+
+**Roots.** "Kalem" (pencil) can also be read as "kale" (castle) plus "-m". While indexing, a hand-written root lexicon and the site's own text decide: a root not in the lexicon is accepted if it appears on the site with several different suffixes. The lexicon is not sent to the browser.
+
+**Index.** Words are sorted by root and split into 16 KB chunks. Entering the box downloads the list of chunks, typing downloads only the relevant chunk, and showing results downloads the text of those pages.
+
+**Ranking.** BM25. A hit in the page name counts 8 times, in a heading 3 times, and the score rises when the searched words are close together.
+
+## Measurements
+
+Compared with [Pagefind](https://pagefind.app) 1.6.0 on the same pages with the same queries. Pagefind is far more mature, supports dozens of languages and has Turkish stemming. 34 words were picked at random from the demo site, I marked which spellings should be found, and each word was searched in three forms (102 queries).
+
+| | arabul | Pagefind |
+| --- | --- | --- |
+| Share of pages that should be found that were found | 97.2% | 85.1% |
+| Share of found pages that were right | 99.8% | 88.8% |
+| Found when typed without Turkish letters | 94.8% | 80.7% |
+| Downloaded on the first search, script included | 45 KB | 139 KB |
+| Whole index (32 pages, 29,000 words) | 189 KB | 232 KB |
+
+These queries exposed two bugs on the first run. Before the fixes the numbers were 95.3%, 99.0% and 89.0%.
+
+Stemming was measured separately. On words not looked at before and grouped by hand, 96.2% of the pairs from the same root were joined, with no false joins. Snowball's Turkish stemmer reaches 46.6% there, and 2.6% of what it joins is wrong. The data and how to run it again are in [olcum](olcum/).
+
+The tests generate more than 20,000 word forms from the table and check that the root is recovered, and on random sites compare the results from the index with a slow search that reads the pages one by one.
+
+## Limits
+
+- It does not look at meaning: "gül" finds both the rose and laughing.
+- The root of a word that is not in the lexicon and appears on the site in only one form can be wrong.
+- Pages whose `lang` is not `tr` are indexed, but no suffixes are removed on them.
+- The whole page list is in one file. It was designed for up to a few thousand pages; I have not tried more.
+- Needs Chrome 123, Safari 17.5 or Firefox 120 or newer.
+
+## Development
+
+```
+npm install
+npm test
+npm run site
+```
+
+The last command builds the demo site into `_site`.
+
+## License
+
+MIT. The font on the demo site is Andika, SIL Open Font License 1.1.
+
+## Choosing pages
+
+`arabul site --desen "blog/**/*.html" --desen "index.html" --haric blog/draft` scans the HTML pages matching either pattern. Paths are relative to the site root. Excluded ones are always skipped. Patterns need Node 22.5+.
+
+## Disclaimer
+
+Software and documents may contain errors. Verify results and back up your data before important operations. To the extent permitted by applicable law, I accept no liability for wrong calculations, incomplete or incorrect results, data loss, user mistakes or other damage that may arise from using this material.
+
+---
+
+# Türkçe: arabul
+
+Statik siteler için Türkçe ekleri bilen arama.
+
+**[Tarayıcıda aç](https://osmantugraseker35-lab.github.io/static-search/?lang=tr)** · **[Windows için indir](https://github.com/osmantugraseker35-lab/static-search/releases/latest/download/static-search.exe)**
+
+[English](#static-search) · Türkçe
+
+![Static Search, Türkçe arayüz](docs/screenshot-tr.webp)
 
 Statik siteler için Türkçe ekleri bilen arama. Site derlendikten sonra HTML sayfalarını dizinler, arama tarayıcıda çalışır, sunucu gerekmez. "Kitaplarımızdan" yazan kişi içinde yalnızca "kitabı" geçen sayfayı da bulur.
 
 **[Dene](https://osmantugraseker35-lab.github.io/static-search/)**: 32 projemin açıklamasında arama yapar ve yazdığın sözcüğü köküyle eklerine ayırıp gösterir. Kendi Word, EPUB, metin ya da HTML dosyalarını açıp içlerinde de arayabilirsin, dosyalar tarayıcıdan çıkmaz.
-
-![Arama kutusuna kanatlarımızdakilerden yazılmış, sözcük kanat-lar-ımız-daki-ler-den diye bölünmüş, altında kanat geçen sayfalar](docs/arama.jpg)
 
 ## İndir
 
