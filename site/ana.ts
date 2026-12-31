@@ -1,6 +1,7 @@
 import { split } from '../src/lang/suffixes.ts';
 import type { Results } from '../src/search/searcher.ts';
 import type { SearchBox } from '../src/ui/element.ts';
+import { ownFiles } from './kendi.ts';
 
 const box = document.querySelector<SearchBox>('arabul-kutusu')!;
 const slips = document.querySelector<HTMLElement>('#fisler')!;
@@ -12,6 +13,9 @@ function piece(className: string, text: string): HTMLElement {
   element.textContent = text;
   return element;
 }
+
+/** Denemeler proje yazılarına göre, kendi dosyalarında aranırken gizli. */
+let own = false;
 
 /** Okuldaki fişler gibi: sözcük eklerinden kesilir, kök altına yazılır. */
 function slip({ word, root }: Results['understood'][number]): HTMLElement {
@@ -26,9 +30,15 @@ function slip({ word, root }: Results['understood'][number]): HTMLElement {
 box.addEventListener('arabul-sonuc', (event) => {
   const { query, results } = (event as CustomEvent<{ query: string; results: Results }>).detail;
   const empty = query.trim() === '';
-  tries.hidden = !empty;
+  tries.hidden = !empty || own;
   slips.hidden = empty || results.understood.length === 0;
   slips.replaceChildren(...results.understood.map(slip));
 });
+
+void customElements.whenDefined('arabul-kutusu').then(() => ownFiles(box, (value) => {
+  own = value;
+  document.querySelector<HTMLElement>('#nerede')!.hidden = own;
+  tries.hidden = own || !slips.hidden;
+}));
 
 for (const button of tries.querySelectorAll('button')) button.addEventListener('click', () => box.ask(button.textContent!));

@@ -14,7 +14,7 @@
     <main>
       <header>
         <h1>arabul</h1>
-        <p>Statik siteler için arama. Sözcüğü köküne ayırır, sunucu istemez, her aramada yalnızca gereken parçayı indirir. Burada {{SAYFA}} projemin açıklaması aranıyor.</p>
+        <p>Statik siteler için arama. Sözcüğü köküne ayırır, sunucu istemez, her aramada yalnızca gereken parçayı indirir.<span id="nerede"> Burada {{SAYFA}} projemin açıklaması aranıyor, istersen kendi dosyalarını aç.</span></p>
         <a href="https://github.com/osmantugraseker35-lab/arabul">Kaynak kodu ve kurulum</a>
       </header>
       <arabul-kutusu sayfada etiket="Bir sözcük yaz, istediğin ekle">
@@ -27,6 +27,27 @@
           <li><button type="button">"ince duvar" -kanat</button> yan yana geçsin, kanat geçmesin</li>
         </ul>
       </arabul-kutusu>
+      <section class="dosyalar" aria-labelledby="dosyalar-baslik">
+        <h2 id="dosyalar-baslik">Kendi dosyalarında ara</h2>
+        <p>Word (docx), EPUB kitap, metin, Markdown ya da HTML. Seç ya da sayfaya sürükle. Dosyalar bilgisayarından çıkmaz.</p>
+        <button type="button" id="dosya-sec">Dosya seç</button>
+        <button type="button" id="projeler" hidden>Dosyalarımı kaldır</button>
+        <input type="file" id="dosya" multiple hidden>
+        <p id="dosya-durum" role="status"></p>
+        <ul id="dosya-liste" hidden></ul>
+      </section>
+      <dialog id="okuma" aria-labelledby="okuma-baslik">
+        <form method="dialog" class="ust">
+          <h2 id="okuma-baslik"></h2>
+          <div>
+            <span id="okuma-sira"></span>
+            <button type="button" id="onceki">Önceki</button>
+            <button type="button" id="sonraki">Sonraki</button>
+            <button>Kapat</button>
+          </div>
+        </form>
+        <div id="okuma-metin"></div>
+      </dialog>
       <noscript>Arama tarayıcıda çalıştığı için JavaScript gerekiyor.</noscript>
     </main>
     <script type="module" src="arabul/arabul.js"></script>

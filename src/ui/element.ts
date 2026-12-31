@@ -10,6 +10,15 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, properties: Partial
   return element;
 }
 
+/** Sitenin dizini yerine aranacak başka bir yer. */
+export interface Place {
+  load: (name: string) => Promise<Uint8Array>;
+  /** Sonuca tıklanınca. */
+  open: (hit: Hit) => void;
+  /** Sonuç sayısının yanına yazılır: “3 dosyada bulundu”. */
+  where: string;
+}
+
 /**
  * `<arabul-kutusu>`: düğmeye ya da `/` tuşuna basınca açılan arama penceresi.
  * İçine konan öğeler kutu ile sonuçların arasında görünür. `sayfada` niteliği verilirse pencere yerine bulunduğu yerde durur ve aramayı adresteki `?ara=` ile paylaşır.
@@ -25,6 +34,8 @@ export class SearchBox extends HTMLElement {
   private shown = PAGE;
   private latest = 0;
   private started = false;
+  private site!: Searcher;
+  private place: Place | null = null;
 
   connectedCallback(): void {
     if (this.started) return;
@@ -33,7 +44,7 @@ export class SearchBox extends HTMLElement {
     const folder = given === null ? new URL('.', import.meta.url) : new URL(given.replace(/\/?$/, '/'), document.baseURI);
     // Dizindeki adresler sitenin köküne göredir, dizin klasörü de kökün içinde durur.
     this.root = new URL(this.getAttribute('kok') ?? '..', this.hasAttribute('kok') ? document.baseURI : folder).href;
-    this.searcher = new Searcher(async (name) => {
+    this.searcher = this.site = new Searcher(async (name) => {
       const response = await fetch(new URL(name, folder));
       if (!response.ok) throw new Error(`${name}: ${response.status}`);
       return new Uint8Array(await response.arrayBuffer());
@@ -69,6 +80,14 @@ export class SearchBox extends HTMLElement {
   /** Kutuya yazılmış gibi arar. */
   ask(query: string): void {
     this.input.value = query;
+    this.shown = PAGE;
+    void this.run();
+  }
+
+  /** Aramayı başka bir dizine çevirir, `null` siteye döndürür. */
+  use(place: Place | null): void {
+    this.place = place;
+    this.searcher = place ? new Searcher(place.load) : this.site;
     this.shown = PAGE;
     void this.run();
   }
@@ -145,19 +164,27 @@ export class SearchBox extends HTMLElement {
 
   private show(query: string, results: Results): void {
     const { total, hits, corrected } = results;
-    const parts = corrected.map(({ typed, used }) => `“${typed}” sitede geçmiyor, “${used}” arandı. `);
+    const where = this.place?.where ?? 'sayfada';
+    const parts = corrected.map(({ typed, used }) => `“${typed}” ${this.place ? 'hiç' : 'sitede'} geçmiyor, “${used}” arandı. `);
     if (query.trim() === '') this.status.textContent = '';
-    else this.status.textContent = parts.join('') + (total === 0 ? 'Hiçbir sayfada bulunamadı.' : `${total} sayfada bulundu.`);
+    else this.status.textContent = parts.join('') + (total === 0 ? `Hiçbir ${where} bulunamadı.` : `${total} ${where} bulundu.`);
     this.list.replaceChildren(...hits.map((hit) => this.row(hit)));
     this.more.hidden = hits.length >= total;
     this.dispatchEvent(new CustomEvent('arabul-sonuc', { detail: { query, results }, bubbles: true }));
   }
 
-  private row({ url, title, section, excerpt }: Hit): HTMLElement {
+  private row(hit: Hit): HTMLElement {
+    const { url, title, section, excerpt } = hit;
+    const { place } = this;
     const link = make('a', { href: new URL(url, this.root).href }, title || url);
     if (section) link.append(make('span', { className: 'bolum', textContent: section }));
     // Aynı sayfadaki başlığa gidince pencere kapanmalı.
-    link.addEventListener('click', () => this.dialog?.close());
+    link.addEventListener('click', (event) => {
+      this.dialog?.close();
+      if (!place) return;
+      event.preventDefault();
+      place.open(hit);
+    });
     return make('li', {}, link, make('p', {}, ...excerpt.map(({ text, match }) => (match ? make('mark', { textContent: text }) : text))));
   }
 }

@@ -102,7 +102,7 @@ arabul-kutusu::part(kutu) {
   color: var(--soluk);
 }
 
-.denemeler button {
+:is(.denemeler, .dosyalar, dialog) button {
   min-height: 2.5rem;
   margin-inline-end: 0.5rem;
   padding: 0.2rem 0.75rem;
@@ -115,9 +115,74 @@ arabul-kutusu::part(kutu) {
   cursor: pointer;
 }
 
-.denemeler button:hover {
+:is(.denemeler, .dosyalar, dialog) button:hover {
   background: var(--murekkep);
   color: var(--kagit);
+}
+
+.dosyalar {
+  margin-block-start: 1.5rem;
+  border-block-start: 1px solid var(--mavi);
+}
+
+.dosyalar h2 {
+  margin-block-start: 1rem;
+  font-size: 1.25rem;
+}
+
+.dosyalar p {
+  max-width: 60ch;
+  margin: 0.5rem 0;
+}
+
+#dosya-liste {
+  max-height: 12rem;
+  padding-inline-start: 1.25rem;
+  overflow-y: auto;
+}
+
+dialog {
+  width: min(48rem, calc(100vw - 2rem));
+  height: calc(100dvh - 4rem);
+  padding: 0 1.25rem 1.25rem;
+  border: 1px solid var(--murekkep);
+  background: var(--fis);
+  color: var(--murekkep);
+  overflow-wrap: anywhere;
+}
+
+dialog .ust {
+  position: sticky;
+  top: 0;
+  margin-block-end: 0.5rem;
+  padding-block: 0.75rem;
+  border-block-end: 1px solid var(--mavi);
+  background: var(--fis);
+}
+
+dialog .ust div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+dialog .ust button {
+  margin: 0;
+}
+
+dialog h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+mark {
+  background: light-dark(#ffe27a, #6d6420);
+  color: inherit;
+}
+
+mark.buradaki {
+  outline: 2px solid var(--kirmizi);
 }
 
 .fisler {

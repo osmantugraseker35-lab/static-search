@@ -11,6 +11,9 @@ export interface Hit {
   section: string | null;
   excerpt: { text: string; match: boolean }[];
   score: number;
+  page: Page;
+  /** Sayfada eşleşen sözcüklerin yerleri. */
+  at: Set<number>;
 }
 
 export interface Results {
@@ -94,7 +97,8 @@ export class Searcher {
     const best = scores.filter(({ matched }) => matched === most).sort((a, b) => b.score - a.score || a.page - b.page);
     const hits = best.slice(0, limit).map(async ({ page, score }): Promise<Hit> => {
       const places = found.map((pages) => pages.get(page) ?? new Map<number, number>());
-      return { ...describe(await this.page(meta.pages[page]!), places, meta.titles[page]!), score };
+      const text = await this.page(meta.pages[page]!);
+      return { ...describe(text, places, meta.titles[page]!), score, page: text, at: new Set(places.flatMap((each) => [...each.keys()])) };
     });
     const asked = [...new Set(wanted.flatMap((term) => term.words))].map((word) => ({ word, ...resolved.get(word)! }));
     const corrected = asked.flatMap(({ word, used }) => (used ? [{ typed: word, used }] : []));
@@ -260,7 +264,7 @@ function nearest(a: Places, b: Places): number {
 }
 
 /** Eşleşmelerin en sık ve en çeşitli olduğu yerden alıntı. */
-function describe({ url, title, text, sections }: Page, places: Places[], titleLength: number): Omit<Hit, 'score'> {
+function describe({ url, title, text, sections }: Page, places: Places[], titleLength: number): Omit<Hit, 'score' | 'page' | 'at'> {
   const body = placed(text).filter(({ at }) => at >= titleLength);
   const termsAt = new Map<number, number[]>();
   places.forEach((each, term) => {

@@ -62,5 +62,5 @@ ${body}
 `);
 }
 writeFileSync(`${output}/index.html`, readFileSync(here('ana.html'), 'utf8').replace('{{SAYFA}}', String(repos.length)));
-await build({ entryPoints: [here('ana.ts'), here('ana.css')], outdir: output, bundle: true, minify: true, format: 'esm', loader: { '.woff2': 'file', '.woff': 'empty' } });
+await build({ entryPoints: [here('ana.ts'), here('isci.ts'), here('ana.css')], outdir: output, bundle: true, minify: true, format: 'esm', loader: { '.woff2': 'file', '.woff': 'empty' } });
 execFileSync(process.execPath, [here('../dist/cli.js'), output, '--haric', 'index.html'], { stdio: 'inherit' });

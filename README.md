@@ -2,7 +2,7 @@
 
 Statik siteler için Türkçe ekleri bilen arama. Site derlendikten sonra HTML sayfalarını dizinler, arama tarayıcıda çalışır, sunucu gerekmez. "Kitaplarımızdan" yazan kişi içinde yalnızca "kitabı" geçen sayfayı da bulur.
 
-**[Dene](https://osmantugraseker35-lab.github.io/arabul/)**: 32 projemin açıklamasında arama yapar ve yazdığın sözcüğü köküyle eklerine ayırıp gösterir.
+**[Dene](https://osmantugraseker35-lab.github.io/arabul/)**: 32 projemin açıklamasında arama yapar ve yazdığın sözcüğü köküyle eklerine ayırıp gösterir. Kendi Word, EPUB, metin ya da HTML dosyalarını açıp içlerinde de arayabilirsin, dosyalar tarayıcıdan çıkmaz.
 
 ![Arama kutusuna kanatlarımızdakilerden yazılmış, sözcük kanat-lar-ımız-daki-ler-den diye bölünmüş, altında kanat geçen sayfalar](docs/arama.jpg)
 
