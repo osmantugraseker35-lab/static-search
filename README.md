@@ -37,7 +37,7 @@ The index is written to `_site/arabul/`. Add this to your pages:
 
 The button or the `/` key opens the search window. Arrow keys move through the results.
 
-The `<main>` element of each page is indexed, or `<article>` if there is none, or else `<body>`. Navigation, footer, hidden elements and those marked `data-arama="yok"` are left out. Pages with `noindex` are skipped. Use `--icerik ".post"` for another part and `--haric draft` for a folder to leave out.
+The `<main>` element of each page is indexed, or `<article>` if there is none, or else `<body>`. Navigation, footer, hidden elements and those marked `data-arama="yok"` are left out. Pages with `noindex` are skipped. Use `--content ".post"` for another part and `--exclude draft` for a folder to leave out.
 
 | Attribute | What it does |
 | --- | --- |
@@ -48,7 +48,7 @@ The `<main>` element of each page is indexed, or `<article>` if there is none, o
 
 Font and colours come from the page. Change them with `--arabul-vurgu`, `--arabul-zemin`, `--arabul-cizgi`, `--arabul-soluk`, `--arabul-odak` and `--arabul-kose`.
 
-The command line writes in Turkish.
+The command line writes in English; `--lang tr` switches to Turkish.
 
 ### What can be typed in the box
 
@@ -112,7 +112,7 @@ MIT. The font on the demo site is Andika, SIL Open Font License 1.1.
 
 ## Choosing pages
 
-`arabul site --desen "blog/**/*.html" --desen "index.html" --haric blog/draft` scans the HTML pages matching either pattern. Paths are relative to the site root. Excluded ones are always skipped. Patterns need Node 22.5+.
+`arabul site --pattern "blog/**/*.html" --pattern "index.html" --exclude blog/draft` scans the HTML pages matching either pattern. Paths are relative to the site root. Excluded ones are always skipped. Patterns need Node 22.5+.
 
 ## Disclaimer
 
@@ -169,6 +169,8 @@ Her sayfanın `<main>` öğesi dizinlenir, yoksa `<article>`, o da yoksa `<body>
 | `kok` | Sitenin kök adresi, dizin klasörünün bir üstü değilse |
 
 Yazı tipi ve renkler sayfadan gelir. `--arabul-vurgu`, `--arabul-zemin`, `--arabul-cizgi`, `--arabul-soluk`, `--arabul-odak` ve `--arabul-kose` ile değiştirilir.
+
+Komut satırı İngilizce yazar, `--lang tr` ile Türkçeye geçer.
 
 ### Arama kutusuna yazılabilenler
 

@@ -35,7 +35,7 @@ test('komut klasörü dizinler, yeniden çalışınca eski parçalar kalmaz', as
     '404.html': '<p>Kitap yok</p>',
     'node_modules/x/index.html': '<p>Kitap</p>',
   });
-  const first = run(folder, '--haric', 'taslak');
+  const first = run(folder, '--haric', 'taslak', '--lang', 'tr');
   assert.equal(first.status, 0, first.stderr);
   assert.match(first.stdout, /^3 sayfa, /);
   const output = join(folder, 'arabul');
@@ -65,8 +65,21 @@ test('yanlış kullanım 2, dizinlenecek sayfa yoksa 1', (t) => {
 
 test('desenler birleşir, hariç tutulan klasör atlanır', (t) => {
   const root = site(t, { 'a/x.html': 'Kitap', 'a/alt/y.html': 'Kitap', 'b.htm': 'Kitap', 'c.html': 'Kitap' });
-  const result = run(root, '--desen', 'a/**/*.html', '--desen', 'b.htm', '--haric', 'a/alt');
+  const result = run(root, '--desen', 'a/**/*.html', '--desen', 'b.htm', '--haric', 'a/alt', '--lang', 'tr');
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^2 sayfa,/);
   assert.equal(run(root, '--desen', 'eksik/**').status, 1);
+});
+
+test('çıktı varsayılan İngilizce, --lang tr ile Türkçe', (t) => {
+  const root = site(t, { 'a.html': 'Kitap', 'taslak/b.html': 'Kitap' });
+  const english = run(root, '--exclude', 'taslak', '--content', 'main', '--pattern', '**/*.html', '--out', 'index');
+  assert.equal(english.status, 0, english.stderr);
+  assert.match(english.stdout, /^1 page, \d+ words, \d+ roots\. /);
+  assert.ok(existsSync(join(root, 'index', 'arabul.js')));
+  assert.match(run('--help').stdout, /^Usage: arabul <site folder>/);
+  assert.match(run(join(root, 'yok')).stderr, /^no such folder: [^]*Usage: /);
+  assert.match(run('--help', '--lang', 'tr').stdout, /^Kullanım: arabul <site klasörü>/);
+  assert.match(run(join(root, 'yok'), '--lang=tr').stderr, /^klasör yok: /);
+  assert.equal(run(root, '--lang', 'de').status, 2);
 });
